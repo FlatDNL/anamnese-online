@@ -603,10 +603,6 @@ function sectionHTML(){
     "Mastigar gelo / bala dura","Morder caneta / outro objeto",
     "Língua entre dentes quando em repouso / concentrado","Apoiar mão em mento","Apoiar mão em face",
     "Uso contínuo de celular","Uso contínuo de computador","Outros"];
-  var sono=["Reparador","Não reparador","Sonolência diurna excessiva",
-    "Dificuldade em iniciar ou manter o sono","Insônia","Sono leve","Acorda durante o sono",
-    "Fala dormindo","Sonhos vívidos / pesadelos","Pernas inquietas","Ronco","Apneia",
-    "Range os dentes","Outros"];
   var comport=["Tranquilo","Calmo","Ativo","Alegre","Contente","Animado","Ansioso","Triste",
     "Deprimido","Está sob estresse","Angustiado","Preocupado","Desanimado","Irritado","Cansado",
     "Falta de energia","Solitário","Alteração no sono","Dificuldade para dormir",
@@ -614,75 +610,26 @@ function sectionHTML(){
     "Comendo demais","Perda de apetite","Falta de concentração","Alteração em memória",
     "Perda de interesse em atividades que antes eram prazerosas","Pensamentos perturbadores",
     "Sensação de peso no corpo ou parte dele"];
-  var histMed=[["hmInfeccoes","Infecções"],["hmCardio","Doenças cardiovasculares"],
-    ["hmHemato","Doenças hematológicas"],["hmRespiratorias","Doenças respiratórias"],
-    ["hmDigestorio","Doenças do sistema digestório"],["hmUrogenital","Doença urogenital"],
-    ["hmNeurologicas","Doenças neurológicas"],["hmMetabolismo","Doenças do metabolismo"],
-    ["hmReumato","Doenças reumatológicas"],["hmHormonais","Alterações hormonais"],
-    ["hmMusculo","Alterações musculoesqueléticas"],
-    ["hmComportamental","Alteração comportamental ou psiquiátrica"],["hmCancer","Câncer"],
-    ["hmAlergias","Alergias / Intolerâncias"],["hmOtologicos","Distúrbios otológicos"],
-    ["hmCirurgias","Cirurgias"],["hmAnestesiaGeral","Anestesia geral"]];
-
   var s3 =
   '<div class="card"><h2>História — Questionário</h2>'+
   '<p class="lead">Responda tocando nas opções. Nas listas, pode assinalar mais de uma.</p>'+
   QN("1.","saudeGeral","Como você classifica sua saúde geral?",SAUDE)+
   QN("2.","saudeOral","Você diria que sua saúde oral em geral é:",SAUDE)+
-  QN("3.","gravida","Se mulher, está grávida?",["Sim","Não","No climatério","Em menopausa"],
-    detail("gravida","Sim",F("gravidaSemanas","Quantas semanas?",{inputmode:"numeric"})))+
-  QN("4.","tratMedicoRecente","Você está ou esteve em tratamento médico recentemente?",["Não","Sim"],
-    detail("tratMedicoRecente","Sim",F("tratMedicoRecenteQuais","Quais?",{type:"textarea",rows:2})))+
   QM("5.","temOuTeve","Tem ou teve: (assinale todas que se aplicam)",doencas)+
   Q("familiaProblemas","Alguém da sua família (avós, pais, irmãos, primos…) apresentou ou apresenta algum dos problemas acima ou outros?",SIM_NAO,
     detail("familiaProblemas","Sim",F("familiaProblemasQuais","Se sim, quais / grau de parentesco?",{type:"textarea",rows:2})))+
   QN("6.","tratMedicoAtual","Atualmente está em tratamento médico?",SIM_NAO,
     detail("tratMedicoAtual","Sim",
-      '<div class="grid">'+F("tratMedicoAtualQuais","Se sim, para quais?",{type:"textarea",rows:2})+
-      F("medicamentosDetalhe","Medicamentos (finalidade / nome / dose / posologia):",{type:"textarea",rows:3})+'</div>'))+
-  QN("7.","fitoterapia","Faz uso de chás / fitoterapia / suplementos?",SIM_NAO,
-    detail("fitoterapia","Sim",F("fitoterapiaQuais","Se sim, quais / finalidade?",{type:"textarea",rows:2})))+
-  '<h3>8. História médica</h3><div class="grid c2">'+
-    histMed.map(function(h){ return F(h[0],h[1]+":"); }).join("")+
-  '</div>'+
+      F("tratMedicoAtualQuais","Se sim, para quais?",{type:"textarea",rows:2})))+
   QN("9.","dorFaceMes","Você já teve dor na face, nos maxilares, têmporas, na frente do ouvido, ou no ouvido, no mês passado?",SIM_NAO)+
-  QN("10.a","travamentoAtm","Alguma vez teve travamento na articulação (ATM) de forma que não foi possível abrir totalmente a boca?",SIM_NAO,
-    detail("travamentoAtm","Sim",
-      Q("travamentoTipo","O travamento foi com a boca:",["Aberta","Fechada"])+
-      Q("travamentoLimitacao","Esta limitação de abertura de boca foi severa a ponto de interferir com a sua capacidade de mastigar?",SIM_NAO)))+
-  QN("11.","estalosMastigar","Você ouve estalos quando mastiga, abre ou fecha a boca?",SIM_NAO,
-    detail("estalosMastigar","Sim",
-      Q("barulhoOsso","Quando você mastiga, abre ou fecha a boca, você ouve barulho na frente do ouvido, como se fosse osso contra osso?",SIM_NAO)))+
   QN("12.","rangeDormindo","Você já percebeu ou alguém falou que você range ou aperta os dentes quando está dormindo?",SIM_NAO)+
   QN("13.","rangeDia","Durante o dia, você range ou aperta os dentes?",SIM_NAO)+
-  QN("14.","mandibulaCansada","Você sente a sua boca/mandíbula cansada ou dolorida quando acorda de manhã?",SIM_NAO)+
-  QN("15.","zumbidos","Você ouve apitos ou zumbidos nos seus ouvidos?",SIM_NAO,
-    detail("zumbidos","Sim",Q("zumbidosOtorrino","Foi avaliado por médico otorrinolaringologista?",SIM_NAO)))+
-  QN("16.","encaixeDesconfortavel","Quando seus dentes se encostam ou encaixam, você sente que é desconfortável ou diferente?",SIM_NAO)+
   QN("17.","doencaArticulacoes","Você tem artrite reumatoide, lúpus ou qualquer outra doença que afeta muitas articulações do seu corpo?",SIM_NAO,
     detail("doencaArticulacoes","Sim",Q("doencaArticulacoesFamilia","Sabe se mais alguém na sua família (avós, pais, irmãos etc.) teve?",SIM_NAO)))+
-  QN("18.","outraArticulacao","Você já teve, ou tem, alguma articulação que fica dolorida ou incha sem ser a articulação perto do ouvido (ATM)?",SIM_NAO,
-    detail("outraArticulacao","Sim",Q("outraArticulacaoVezes","A dor ou inchaço que você sente nessa articulação apareceu várias vezes nos últimos 12 meses?",SIM_NAO)))+
-  QN("19.","traumaFace","Você teve recentemente alguma pancada ou trauma na face ou na mandíbula ou no queixo?",SIM_NAO)+
-  QN("20.","dorAntesTrauma","A sua dor na face (em locais como a região das bochechas/maxilares, nos lados da cabeça, na frente do ouvido ou no ouvido) já existia antes da pancada ou trauma?",SIM_NAO)+
   QN("21.","cefaleia6meses","Durante os últimos 6 meses você teve cefaleia ou enxaqueca?",SIM_NAO,
     detail("cefaleia6meses","Sim",Q("cefaleiaNeuro","Foi avaliado por médico neurologista?",SIM_NAO)))+
   QM("22.","habitos","Hábitos: (assinale todos que se aplicam)",habitos)+
   QN("23.","respiracao","Respiração:",["Nasal","Bucal","Mista","Apical","Diafragmática"])+
-  QN("24.","posturaDormir","Postura ao dormir:",["Decúbito dorsal",
-    "Decúbito dorsal com braço/travesseiro alto apoiando a cabeça","Decúbito lateral",
-    "Decúbito lateral com mão/braço apoiando a face","Decúbito ventral"])+
-  QM("25.","sono","Sono: (assinale todos que se aplicam)",sono)+
-  '<div class="grid c3" style="margin-top:6px">'+
-    F("sonoHoras","Dorme em média quantas horas/noite?",{inputmode:"decimal"})+
-    F("sonoDormeAs","Dorme às",{type:"time"})+F("sonoAcordaAs","E acorda às",{type:"time"})+
-    F("sonoFimSemana","Aos fins de semana / folgas?",{span:3})+
-  '</div>'+
-  Q("sonoMedicacao","Faz uso de medicação para dormir?",SIM_NAO,
-    detail("sonoMedicacao","Sim",F("sonoMedicacaoQual","Qual?")))+
-  Q("placaMordida","Faz uso de placa de mordida?",SIM_NAO)+
-  Q("aparelhoRonco","Faz uso de aparelho para ronco? CPAP?",SIM_NAO)+
-  '<div class="grid">'+F("sonoOutras","Outras anotações importantes:",{type:"textarea",rows:2})+'</div>'+
   QM("26.","comportamental","Comportamental — nas últimas 4 semanas, como tem se sentido? (assinale todos que se aplicam)",comport)+
   '<div class="grid" style="margin-top:8px">'+
     F("comportPrejudica","Os itens assinalados acima prejudicam o seu bem-estar e o seu dia a dia?",{type:"textarea",rows:2})+
@@ -1349,15 +1296,6 @@ function buildPrintDoc(){
   var consent=
 "Declaro que o(a) cirurgião(ã)-dentista esclareceu-me adequadamente os propósitos, riscos, custos e alternativas de tratamento, bem como que o sucesso do tratamento dependerá da resposta biológica do meu organismo à técnica empregada e de minha colaboração, atendimento às prescrições, encaminhamentos e demais solicitações do profissional.\n\n"+
 "Declaro, ainda, que estou ciente que eventuais ausências às consultas e o não atendimento das orientações profissionais prejudicarão o resultado pretendido, uma vez que a Odontologia não se trata de uma ciência exata, sofrendo limitações. Informo que estou ciente de que, no curso do tratamento, dependendo da resposta biológica, poderá haver a necessidade de alteração do plano de tratamento, da técnica empregada e da previsão orçamentária. Por fim, aceito e autorizo a execução do tratamento — opção assinalada abaixo —, comprometendo-me a cumprir as orientações do profissional e arcando com os custos estipulados no orçamento apresentado.";
-  var histMed=[["Infecções","hmInfeccoes"],["Doenças cardiovasculares","hmCardio"],
-    ["Doenças hematológicas","hmHemato"],["Doenças respiratórias","hmRespiratorias"],
-    ["Doenças do sistema digestório","hmDigestorio"],["Doença urogenital","hmUrogenital"],
-    ["Doenças neurológicas","hmNeurologicas"],["Doenças do metabolismo","hmMetabolismo"],
-    ["Doenças reumatológicas","hmReumato"],["Alterações hormonais","hmHormonais"],
-    ["Alterações musculoesqueléticas","hmMusculo"],
-    ["Alteração comportamental ou psiquiátrica","hmComportamental"],["Câncer","hmCancer"],
-    ["Alergias / Intolerâncias","hmAlergias"],["Distúrbios otológicos","hmOtologicos"],
-    ["Cirurgias","hmCirurgias"],["Anestesia geral","hmAnestesiaGeral"]];
   var fichaRows=data.ficha.filter(function(r){ return r.evolucao||r.paciente||r.cd; });
   if(!fichaRows.length) fichaRows=[{data:"",evolucao:"",paciente:"",cd:""}];
 
@@ -1417,46 +1355,18 @@ function buildPrintDoc(){
   "<h2>História — Questionário</h2>"+
   pqa("1. Como você classifica sua saúde geral?",pv("saudeGeral"))+
   pqa("2. Você diria que sua saúde oral em geral é:",pv("saudeOral"))+
-  pqa("3. Se mulher, está grávida?",pv("gravida"),f.gravidaSemanas?"Semanas: "+f.gravidaSemanas:"")+
-  pqa("4. Você está ou esteve em tratamento médico recentemente?",pv("tratMedicoRecente"),f.tratMedicoRecenteQuais?"Quais: "+f.tratMedicoRecenteQuais:"")+
   pqa("5. Tem ou teve:",pm("temOuTeve"))+
   pqa("Alguém da família apresentou algum dos problemas acima ou outros?",pv("familiaProblemas"),f.familiaProblemasQuais?"Quais/grau de parentesco: "+f.familiaProblemasQuais:"")+
   pqa("6. Atualmente está em tratamento médico?",pv("tratMedicoAtual"),f.tratMedicoAtualQuais?"Para quais: "+f.tratMedicoAtualQuais:"")+
-  pqa("Medicamentos (finalidade/nome/dose/posologia):",pv("medicamentosDetalhe"))+
-  pqa("7. Faz uso de chás / fitoterapia / suplementos?",pv("fitoterapia"),f.fitoterapiaQuais?"Quais/finalidade: "+f.fitoterapiaQuais:"")+
-  "<h3>8. História médica</h3>"+
-  ptable(histMed.map(function(h){ return [h[0],pv(h[1])]; }))+
   pqa("9. Dor na face, maxilares, têmporas, frente do ouvido ou ouvido no mês passado?",pv("dorFaceMes"))+
-  pqa("10.a Travamento na articulação (ATM) sem conseguir abrir totalmente a boca?",pv("travamentoAtm"),
-    (f.travamentoTipo?"Travamento com a boca: "+f.travamentoTipo+". ":"")+
-    (f.travamentoLimitacao?"Limitação severa para mastigar: "+f.travamentoLimitacao:""))+
-  pqa("11. Ouve estalos quando mastiga, abre ou fecha a boca?",pv("estalosMastigar"),
-    f.barulhoOsso?"Barulho de osso contra osso: "+f.barulhoOsso:"")+
   pqa("12. Range ou aperta os dentes quando está dormindo?",pv("rangeDormindo"))+
   pqa("13. Durante o dia, range ou aperta os dentes?",pv("rangeDia"))+
-  pqa("14. Boca/mandíbula cansada ou dolorida ao acordar de manhã?",pv("mandibulaCansada"))+
-  pqa("15. Ouve apitos ou zumbidos nos ouvidos?",pv("zumbidos"),
-    f.zumbidosOtorrino?"Avaliado por otorrinolaringologista: "+f.zumbidosOtorrino:"")+
-  pqa("16. Quando os dentes se encostam/encaixam, é desconfortável ou diferente?",pv("encaixeDesconfortavel"))+
   pqa("17. Artrite reumatoide, lúpus ou doença que afeta muitas articulações?",pv("doencaArticulacoes"),
     f.doencaArticulacoesFamilia?"Alguém da família teve: "+f.doencaArticulacoesFamilia:"")+
-  pqa("18. Outra articulação dolorida ou que incha (sem ser a ATM)?",pv("outraArticulacao"),
-    f.outraArticulacaoVezes?"Várias vezes nos últimos 12 meses: "+f.outraArticulacaoVezes:"")+
-  pqa("19. Pancada ou trauma recente na face, mandíbula ou queixo?",pv("traumaFace"))+
-  pqa("20. A dor na face já existia antes da pancada ou trauma?",pv("dorAntesTrauma"))+
   pqa("21. Cefaleia ou enxaqueca nos últimos 6 meses?",pv("cefaleia6meses"),
     f.cefaleiaNeuro?"Avaliado por neurologista: "+f.cefaleiaNeuro:"")+
   pqa("22. Hábitos:",pm("habitos"))+
   pqa("23. Respiração:",pv("respiracao"))+
-  pqa("24. Postura ao dormir:",pv("posturaDormir"))+
-  pqa("25. Sono:",pm("sono"))+
-  ptable([["Dorme em média (horas/noite)",pv("sonoHoras")],
-    ["Dorme às / acorda às",(f.sonoDormeAs||"—")+" / "+(f.sonoAcordaAs||"—")],
-    ["Aos fins de semana / folgas",pv("sonoFimSemana")],
-    ["Medicação para dormir",pv("sonoMedicacao")+(f.sonoMedicacaoQual?" — "+f.sonoMedicacaoQual:"")],
-    ["Placa de mordida",pv("placaMordida")],
-    ["Aparelho para ronco / CPAP",pv("aparelhoRonco")],
-    ["Outras anotações",pv("sonoOutras")]])+
   pqa("26. Comportamental (últimas 4 semanas):",pm("comportamental"))+
   ptable([["Prejudicam o bem-estar e o dia a dia?",pv("comportPrejudica")],
     ["Mudança de vida recente",pv("comportMudanca")],
