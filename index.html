@@ -1,0 +1,1299 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<meta name="theme-color" content="#0b5e57">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Anamnese">
+<title>Anamnese Online — Lilian Reis</title>
+<style>
+:root{
+  --bg:#eef4f2; --card:#ffffff; --ink:#17312e; --muted:#5d726e; --line:#d7e4e0;
+  --teal:#0b6e63; --teal-dark:#084f47; --teal-soft:#e0f0ec; --gold:#c49a4a;
+  --amber:#b7791f; --danger:#b3261e; --danger-soft:#fdecea; --ok:#177245;
+  --shadow:0 2px 10px rgba(8,60,54,.08),0 10px 30px rgba(8,60,54,.06);
+  --radius:16px;
+}
+@media (prefers-color-scheme:dark){
+  :root{--bg:#0d1715;--card:#16231f;--ink:#e6f0ed;--muted:#9db5af;--line:#2a3d38;
+  --teal:#2aa894;--teal-dark:#0b3d37;--teal-soft:#173a34;--danger-soft:#3a1d1b;
+  --shadow:0 2px 10px rgba(0,0,0,.35);}
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--bg);color:var(--ink);
+  font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
+  font-size:16px;line-height:1.45;
+  padding-bottom:calc(92px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+.wrap{max-width:920px;margin:0 auto;padding:0 14px}
+
+/* ---------- Cabeçalho ---------- */
+header.top{background:var(--teal-dark);color:#fff;border-bottom:4px solid var(--gold)}
+.top-inner{max-width:920px;margin:0 auto;padding:20px 14px 16px;display:flex;gap:14px;align-items:center}
+.tooth{flex:0 0 auto;width:52px;height:52px;border-radius:14px;background:rgba(255,255,255,.12);
+  display:flex;align-items:center;justify-content:center}
+.tooth svg{width:32px;height:32px;fill:#fff}
+.top h1{margin:0;font-family:Georgia,"Times New Roman",serif;font-size:1.55rem;font-weight:600;letter-spacing:.2px}
+.top .sub{margin:2px 0 0;font-size:.92rem;opacity:.92}
+.top .cro{margin:2px 0 0;font-size:.82rem;letter-spacing:.14em;text-transform:uppercase;opacity:.8}
+
+/* ---------- Barra de ações ---------- */
+.toolbar{display:flex;flex-wrap:wrap;gap:8px;margin:14px 0 0}
+.btn{min-height:44px;padding:10px 16px;border-radius:999px;border:1.5px solid var(--teal);
+  background:var(--card);color:var(--teal);font-weight:600;display:inline-flex;align-items:center;gap:7px}
+.btn:hover{background:var(--teal-soft)}
+.btn.primary{background:var(--teal);color:#fff}
+.btn.primary:hover{background:var(--teal-dark)}
+.btn.gold{background:var(--gold);border-color:var(--gold);color:#231a05}
+.btn.danger{border-color:var(--danger);color:var(--danger)}
+.btn.small{min-height:40px;padding:7px 13px;font-size:.92rem}
+.btn svg{width:17px;height:17px;fill:currentColor;flex:0 0 auto}
+.notice{margin:12px 0 0;padding:11px 14px;background:var(--teal-soft);border:1px solid var(--line);
+  border-radius:12px;font-size:.92rem;color:var(--ink)}
+.notice b{color:var(--teal-dark)}
+@media (prefers-color-scheme:dark){.notice b{color:#7fd6c4}}
+.save-status{margin:10px 2px 0;font-size:.88rem;color:var(--muted);min-height:1.2em}
+.save-status .dot{display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--ok);margin-right:6px;vertical-align:1px}
+
+/* ---------- Painel de salvas ---------- */
+.panel{display:none;margin-top:14px;background:var(--card);border:1px solid var(--line);
+  border-radius:var(--radius);box-shadow:var(--shadow);padding:16px}
+.panel.open{display:block}
+.panel h2{margin:0 0 4px;font-size:1.1rem}
+.panel .hint{margin:0 0 12px;color:var(--muted);font-size:.92rem}
+.search{width:100%;min-height:48px;padding:11px 14px;border:1.5px solid var(--line);border-radius:12px;background:var(--card)}
+.search:focus{outline:2px solid var(--teal);outline-offset:1px}
+.record{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;
+  padding:13px 4px;border-bottom:1px solid var(--line)}
+.record:last-child{border-bottom:none}
+.record .who{min-width:0}
+.record .name{font-weight:700;overflow-wrap:anywhere}
+.record .meta{font-size:.86rem;color:var(--muted)}
+.record .acts{display:flex;gap:8px;flex-wrap:wrap}
+.empty{padding:18px 4px;color:var(--muted)}
+
+/* ---------- Navegação por etapas ---------- */
+.steps{position:sticky;top:0;z-index:30;background:var(--bg);padding:12px 0 10px;margin-top:6px}
+.step-row{display:flex;gap:7px;flex-wrap:wrap}
+.step{flex:1 1 auto;min-height:44px;padding:8px 10px;border-radius:12px;border:1.5px solid var(--line);
+  background:var(--card);font-weight:600;font-size:.9rem;color:var(--muted)}
+.step .n{display:inline-flex;width:21px;height:21px;border-radius:50%;background:var(--teal-soft);
+  color:var(--teal);align-items:center;justify-content:center;font-size:.8rem;margin-right:6px;vertical-align:-5px}
+.step.active{border-color:var(--teal);color:var(--teal);background:var(--teal-soft)}
+.step.active .n{background:var(--teal);color:#fff}
+.progress{height:8px;border-radius:99px;background:var(--line);margin-top:10px;overflow:hidden}
+.progress>i{display:block;height:100%;width:0;background:var(--teal);border-radius:99px;transition:width .35s ease}
+.progress-label{font-size:.85rem;color:var(--muted);margin-top:5px}
+
+/* ---------- Seções e campos ---------- */
+.section{display:none;margin-top:6px}
+.section.active{display:block}
+body.all-sections .section{display:block;margin-top:22px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);
+  box-shadow:var(--shadow);padding:18px;margin-bottom:14px}
+.card>h2{margin:0 0 4px;font-family:Georgia,"Times New Roman",serif;font-size:1.35rem;font-weight:600}
+.card>h3{margin:20px 0 10px;font-size:1.02rem;color:var(--teal-dark);
+  padding-bottom:6px;border-bottom:2px solid var(--teal-soft)}
+@media (prefers-color-scheme:dark){.card>h3{color:#7fd6c4}}
+.card .lead{margin:0 0 14px;color:var(--muted);font-size:.94rem}
+.grid{display:grid;grid-template-columns:1fr;gap:13px}
+@media (min-width:640px){.grid.c2{grid-template-columns:1fr 1fr}.grid.c3{grid-template-columns:1fr 1fr 1fr}
+  .span2{grid-column:span 2}.span3{grid-column:span 3}}
+.field label{display:block;font-weight:600;font-size:.92rem;margin-bottom:5px}
+.field label .req{color:var(--danger)}
+.field input,.field textarea,.field select{width:100%;min-height:48px;padding:11px 13px;
+  border:1.5px solid var(--line);border-radius:12px;background:var(--card)}
+.field textarea{min-height:74px;resize:vertical}
+.field input:focus,.field textarea:focus,.field select:focus{outline:2px solid var(--teal);outline-offset:1px;border-color:var(--teal)}
+.field.invalid input{border-color:var(--danger);background:var(--danger-soft)}
+.field .suffix{font-size:.86rem;color:var(--muted);margin-top:3px}
+
+/* Perguntas com chips */
+.q{padding:14px 0;border-bottom:1px solid var(--line)}
+.q:last-child{border-bottom:none;padding-bottom:2px}
+.q:first-of-type{padding-top:2px}
+.q .qt{font-weight:600;margin:0 0 9px}
+.q .qt .num{color:var(--teal);margin-right:5px}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{min-height:46px;padding:10px 18px;border-radius:999px;border:1.5px solid var(--line);
+  background:var(--card);font-weight:600;font-size:.96rem}
+.chip:hover{border-color:var(--teal)}
+.chip.sel{background:var(--teal);border-color:var(--teal);color:#fff}
+.chip.sel::before{content:"✓ "}
+.detail{margin-top:11px}
+.detail[hidden]{display:none}
+
+/* Odontograma */
+.odont{margin-top:6px}
+.teeth{display:grid;grid-template-columns:repeat(8,1fr);gap:6px;margin-bottom:6px}
+.tooth-btn{min-height:48px;border-radius:10px;border:1.5px solid var(--line);background:var(--card);
+  font-weight:700;font-size:.98rem;position:relative;padding:4px 0 10px}
+.tooth-btn small{display:block;font-weight:400;font-size:.68rem;color:var(--muted);min-height:.85em;
+  overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding:0 2px}
+.tooth-btn.filled{border-color:var(--gold);background:rgba(196,154,74,.14)}
+.tooth-btn.sel{border-color:var(--teal);background:var(--teal-soft);color:var(--teal-dark)}
+@media (prefers-color-scheme:dark){.tooth-btn.sel{color:#a7e8da}}
+.arch-label{font-size:.84rem;color:var(--muted);margin:10px 0 5px;font-weight:600;letter-spacing:.04em}
+.legend{font-size:.88rem;color:var(--muted);background:var(--teal-soft);border-radius:10px;padding:10px 13px;margin-top:12px}
+.tooth-editor{margin-top:13px;border:1.5px dashed var(--teal);border-radius:12px;padding:13px}
+.tooth-editor h4{margin:0 0 10px;font-size:.98rem}
+
+/* Assinatura */
+.sig-wrap{border:1.5px solid var(--line);border-radius:12px;background:#fff;overflow:hidden}
+.sig-wrap canvas{display:block;width:100%;height:170px;touch-action:none;cursor:crosshair}
+.sig-row{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;margin-top:8px}
+.sig-row .hint{font-size:.86rem;color:var(--muted)}
+.declaration{background:var(--teal-soft);border-radius:12px;padding:14px;font-size:.97rem;margin:6px 0 14px}
+.consent-text{white-space:pre-line;font-size:.96rem;background:var(--teal-soft);border-radius:12px;padding:15px;margin:14px 0}
+
+/* Ficha clínica */
+.ficha-row{border:1px solid var(--line);border-radius:12px;padding:13px;margin-bottom:12px}
+.ficha-row .head{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px}
+.ficha-row .head b{color:var(--teal)}
+
+/* Barra inferior fixa */
+.bottombar{position:fixed;left:0;right:0;bottom:0;z-index:40;background:var(--card);
+  border-top:1px solid var(--line);box-shadow:0 -4px 18px rgba(8,60,54,.10);
+  padding:10px 12px calc(10px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)))}
+.bottombar .inner{max-width:920px;margin:0 auto;display:flex;gap:8px}
+.bottombar .btn{flex:1;justify-content:center;padding:11px 8px;border-radius:14px;min-height:52px}
+.bottombar .btn.nav{flex:0 1 auto}
+.bottombar .btn:disabled{opacity:.38;cursor:default}
+@media (max-width:480px){
+  .bottombar .btn{font-size:.88rem;padding:8px 4px;line-height:1.2}
+  .bottombar .btn.nav{flex:0 0 76px}
+  .step{font-size:.82rem;padding:8px 6px}
+}
+
+/* Toast e modal */
+.toast{position:fixed;left:50%;bottom:calc(104px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));
+  transform:translateX(-50%) translateY(16px);background:var(--teal-dark);color:#fff;padding:12px 20px;
+  border-radius:999px;font-weight:600;opacity:0;pointer-events:none;transition:.25s;z-index:80;
+  max-width:92vw;text-align:center;box-shadow:var(--shadow)}
+.toast.show{opacity:1;transform:translateX(-50%)}
+.modal{position:fixed;inset:0;background:rgba(6,30,27,.55);display:none;align-items:center;
+  justify-content:center;z-index:90;padding:18px}
+.modal.open{display:flex}
+.modal .box{background:var(--card);border-radius:18px;padding:22px;max-width:420px;width:100%;box-shadow:var(--shadow)}
+.modal .box p{margin:0 0 18px;font-size:1.02rem}
+.modal .acts{display:flex;gap:9px;justify-content:flex-end;flex-wrap:wrap}
+
+/* ---------- Prévia / impressão do prontuário ---------- */
+#printOverlay{position:fixed;inset:0;z-index:70;background:#5a6b67;display:none;overflow:auto;
+  padding:14px 10px calc(30px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)))}
+#printOverlay.open{display:block}
+.print-bar{max-width:820px;margin:0 auto 12px;display:flex;gap:8px;flex-wrap:wrap;justify-content:space-between;align-items:center}
+.print-bar .msg{color:#fff;font-weight:600;font-size:.94rem}
+#printDoc{max-width:820px;margin:0 auto;background:#fff;color:#14201d;border-radius:6px;
+  padding:38px 40px;font-size:12.5px;line-height:1.5;box-shadow:0 8px 34px rgba(0,0,0,.35)}
+#printDoc .p-head{text-align:center;border-bottom:3px double #0b5e57;padding-bottom:12px;margin-bottom:16px}
+#printDoc .p-head .t1{font-size:15px;letter-spacing:.22em;text-transform:uppercase;color:#0b5e57;font-weight:700}
+#printDoc .p-head .t2{font-family:Georgia,serif;font-size:24px;margin:3px 0 1px}
+#printDoc .p-head .t3{font-size:11px;letter-spacing:.16em;text-transform:uppercase;color:#555}
+#printDoc h2{font-size:14px;text-transform:uppercase;letter-spacing:.08em;color:#0b5e57;
+  border-bottom:1.5px solid #0b5e57;padding-bottom:4px;margin:22px 0 10px;page-break-after:avoid}
+#printDoc h3{font-size:12.5px;margin:14px 0 6px;color:#084f47;page-break-after:avoid}
+#printDoc table{width:100%;border-collapse:collapse;margin:4px 0 10px}
+#printDoc td,#printDoc th{border:1px solid #c9d6d2;padding:5px 8px;vertical-align:top;text-align:left}
+#printDoc td.k{width:34%;font-weight:600;background:#eef5f3}
+#printDoc .qa{margin:5px 0}
+#printDoc .qa b{font-weight:600}
+#printDoc .ans{border-bottom:1px dotted #8aa39d;padding:0 4px}
+#printDoc .decl{background:#eef5f3;border:1px solid #c9d6d2;border-radius:6px;padding:11px 13px;margin:12px 0;white-space:pre-line}
+#printDoc .sig-img{max-width:320px;max-height:110px;display:block;margin-top:6px}
+#printDoc .sig-line{margin-top:34px;border-top:1px solid #14201d;width:320px;max-width:80%;padding-top:5px;font-size:11.5px}
+#printDoc .odont td{text-align:center;font-size:10.5px;padding:3px 2px}
+#printDoc .odont td b{font-size:11.5px}
+#printDoc .odont .abc{text-align:left;font-size:9.5px;color:#444;min-height:11px}
+#printDoc .foot{margin-top:26px;font-size:10.5px;color:#666;text-align:center;border-top:1px solid #c9d6d2;padding-top:8px}
+@media (max-width:560px){#printDoc{padding:24px 16px}.card{padding:15px}.teeth{gap:4px}}
+@media print{
+  body{padding:0;background:#fff}
+  body>*{display:none !important}
+  #printOverlay{display:block !important;position:static;overflow:visible;background:#fff;padding:0}
+  .print-bar{display:none !important}
+  #printDoc{box-shadow:none;border-radius:0;max-width:none;padding:0;font-size:11.5px}
+  @page{margin:14mm 12mm}
+}
+@media (prefers-reduced-motion:reduce){*{transition:none !important;scroll-behavior:auto}}
+</style>
+</head>
+<body>
+
+<header class="top">
+  <div class="top-inner">
+    <div class="tooth" aria-hidden="true">
+      <svg viewBox="0 0 24 24"><path d="M12 2.5c-1.6 0-2 .6-3.6.6C5.6 3.1 3.5 5.2 3.5 8c0 1.7.7 2.9 1.2 4.4.5 1.6.8 3.6 1.1 5.5.2 1.5.6 3.6 2 3.6 1.6 0 1.7-2.3 2-3.9.2-1.2.5-2.6 2.2-2.6s2 1.4 2.2 2.6c.3 1.6.4 3.9 2 3.9 1.4 0 1.8-2.1 2-3.6.3-1.9.6-3.9 1.1-5.5.5-1.5 1.2-2.7 1.2-4.4 0-2.8-2.1-4.9-4.9-4.9-1.6 0-2-.6-3.6-.6z"/></svg>
+    </div>
+    <div>
+      <h1>Lilian Reis</h1>
+      <p class="sub">Prontuário Odontológico · Anamnese Online</p>
+      <p class="cro">Cirurgião-Dentista · CROSP nº 182647 SP</p>
+    </div>
+  </div>
+</header>
+
+<main class="wrap">
+  <div class="toolbar">
+    <button type="button" class="btn primary" id="btnNew">＋ Nova anamnese</button>
+    <button type="button" class="btn" id="btnSaved">🗂 Anamneses salvas <span id="savedCount"></span></button>
+    <button type="button" class="btn" id="btnExport">⬇ Exportar JSON</button>
+    <button type="button" class="btn" id="btnImport">⬆ Importar JSON</button>
+    <input type="file" id="fileImport" accept="application/json,.json" hidden>
+    <button type="button" class="btn" id="btnAll">Ver todas as seções</button>
+  </div>
+
+  <p class="notice">🔒 <b>Os dados ficam salvos neste aparelho</b> (no navegador, em JSON) — nada é enviado para servidor. Use <b>Exportar JSON</b> para fazer backup ou passar para outro aparelho. Depois de carregar uma vez, a página pode ser usada offline.</p>
+  <p class="save-status" id="saveStatus" role="status"></p>
+
+  <section class="panel" id="savedPanel" aria-label="Anamneses salvas">
+    <h2>Anamneses salvas neste aparelho</h2>
+    <p class="hint">Toque em Abrir para continuar preenchendo, editar ou gerar o PDF.</p>
+    <input class="search" id="searchInput" type="search" placeholder="Buscar por nome do paciente…" aria-label="Buscar por nome do paciente">
+    <div id="recordList"></div>
+  </section>
+
+  <nav class="steps" aria-label="Etapas do prontuário">
+    <div class="step-row" id="stepRow"></div>
+    <div class="progress"><i id="progressBar"></i></div>
+    <div class="progress-label" id="progressLabel"></div>
+  </nav>
+
+  <div id="sections"></div>
+</main>
+
+<div class="bottombar">
+  <div class="inner">
+    <button type="button" class="btn nav" id="btnPrev">← Anterior</button>
+    <button type="button" class="btn primary" id="btnSave">💾 Salvar</button>
+    <button type="button" class="btn gold" id="btnPdf">📄 Salvar em PDF</button>
+    <button type="button" class="btn nav" id="btnNext">Próxima →</button>
+  </div>
+</div>
+
+<div class="toast" id="toast" role="status"></div>
+
+<div class="modal" id="confirmModal" role="dialog" aria-modal="true">
+  <div class="box">
+    <p id="confirmText"></p>
+    <div class="acts">
+      <button type="button" class="btn" id="confirmNo">Cancelar</button>
+      <button type="button" class="btn danger" id="confirmYes">Confirmar</button>
+    </div>
+  </div>
+</div>
+
+<div id="printOverlay" aria-label="Prévia do prontuário para PDF">
+  <div class="print-bar">
+    <span class="msg">Prévia do prontuário — confira e toque em Imprimir / Salvar PDF</span>
+    <span>
+      <button type="button" class="btn" id="btnClosePrint">✕ Fechar</button>
+      <button type="button" class="btn gold" id="btnDoPrint">🖨 Imprimir / Salvar PDF</button>
+    </span>
+  </div>
+  <div id="printDoc"></div>
+</div>
+
+<script>
+"use strict";
+/* ============================================================
+   Anamnese Online — Lilian Reis (CROSP 182647)
+   Página estática autocontida, sem dependências externas.
+   Dados salvos localmente no navegador em JSON (localStorage),
+   prontos para publicar no GitHub Pages e evoluir para PWA offline.
+   ============================================================ */
+var STORAGE_KEY = "anamnese-online-lilian-reis-v1";
+var $ = function(s, r){ return (r||document).querySelector(s); };
+var $$ = function(s, r){ return Array.prototype.slice.call((r||document).querySelectorAll(s)); };
+function esc(s){ return String(s==null?"":s).replace(/[&<>"']/g,function(c){
+  return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]; }); }
+function uid(){ return "a"+Date.now().toString(36)+Math.random().toString(36).slice(2,8); }
+function todayISO(){ var d=new Date(),p=function(n){return (n<10?"0":"")+n;};
+  return d.getFullYear()+"-"+p(d.getMonth()+1)+"-"+p(d.getDate()); }
+function fmtDate(iso){ if(!iso) return ""; var p=String(iso).split("-");
+  return p.length===3 ? p[2]+"/"+p[1]+"/"+p[0] : iso; }
+function fmtDateTime(ts){ if(!ts) return ""; var d=new Date(ts),p=function(n){return (n<10?"0":"")+n;};
+  return p(d.getDate())+"/"+p(d.getMonth()+1)+"/"+d.getFullYear()+" às "+p(d.getHours())+":"+p(d.getMinutes()); }
+
+/* ---------------- Modelo de dados ---------------- */
+function blankRecord(){
+  return { id:uid(), createdAt:Date.now(), updatedAt:Date.now(),
+    fields:{ atendidoEm:todayISO(), cidadeAssinatura:"São Paulo",
+             dentistaPlano:"Lilian Reis — CROSP nº 182647 SP" },
+    multi:{}, odontPre:{}, odontPos:{},
+    ficha:[{data:todayISO(),evolucao:"",paciente:"",cd:""}],
+    sig:{} };
+}
+var store = { records:[], currentId:null };
+var data = blankRecord();
+
+function loadStore(){
+  try{
+    var raw = localStorage.getItem(STORAGE_KEY);
+    if(raw){ var parsed = JSON.parse(raw);
+      if(parsed && Array.isArray(parsed.records)) store = parsed; }
+  }catch(e){ /* armazenamento indisponível: segue em memória */ }
+  var cur = null;
+  store.records.forEach(function(r){ if(r.id===store.currentId) cur=r; });
+  if(cur) data = normalize(cur);
+  else if(store.records.length){ data = normalize(store.records[0]); store.currentId = data.id; }
+  else { data = blankRecord(); store.currentId = data.id; }
+}
+function validSig(url){
+  return typeof url==="string" && /^data:image\/png;base64,[A-Za-z0-9+/=]+$/.test(url);
+}
+function normalize(r){
+  var b = blankRecord();
+  r.fields = Object.assign(b.fields, r.fields||{});
+  r.multi = r.multi||{}; r.odontPre = r.odontPre||{}; r.odontPos = r.odontPos||{};
+  var cleanSig = {};
+  Object.keys(r.sig||{}).forEach(function(k){ if(validSig(r.sig[k])) cleanSig[k]=r.sig[k]; });
+  r.sig = cleanSig;
+  if(!Array.isArray(r.ficha) || !r.ficha.length) r.ficha = b.ficha;
+  return r;
+}
+var saveTimer = null;
+function persist(showMsg){
+  var nome = (data.fields.nome||"").trim();
+  if(!nome){ setStatus("Preencha o nome do paciente para salvar automaticamente neste aparelho."); return false; }
+  data.updatedAt = Date.now();
+  var found = false;
+  store.records = store.records.map(function(r){ if(r.id===data.id){ found=true; return data; } return r; });
+  if(!found) store.records.unshift(data);
+  store.currentId = data.id;
+  try{ localStorage.setItem(STORAGE_KEY, JSON.stringify(store)); }
+  catch(e){ toast("Não foi possível salvar neste aparelho (armazenamento cheio ou bloqueado). Exporte o JSON."); return false; }
+  setStatus("Salvo neste aparelho às " + fmtDateTime(data.updatedAt).split(" às ")[1] + " · " + nome);
+  renderList(); updateSavedCount();
+  if(showMsg) toast("Anamnese salva neste aparelho ✓");
+  return true;
+}
+function autosave(){ clearTimeout(saveTimer); saveTimer = setTimeout(function(){ persist(false); }, 600); }
+function setStatus(msg){
+  $("#saveStatus").innerHTML = msg ? '<span class="dot"></span>' + esc(msg) : "";
+}
+var toastTimer=null;
+function toast(msg){
+  var t=$("#toast"); t.textContent=msg; t.classList.add("show");
+  clearTimeout(toastTimer); toastTimer=setTimeout(function(){ t.classList.remove("show"); }, 3200);
+}
+var confirmCb=null;
+function askConfirm(msg, cb){
+  $("#confirmText").textContent=msg; confirmCb=cb;
+  $("#confirmModal").classList.add("open");
+}
+$("#confirmNo").addEventListener("click",function(){ $("#confirmModal").classList.remove("open"); confirmCb=null; });
+$("#confirmYes").addEventListener("click",function(){
+  $("#confirmModal").classList.remove("open");
+  if(confirmCb){ var cb=confirmCb; confirmCb=null; cb(); }
+});
+
+/* ---------------- Construtores de campos ---------------- */
+function F(id,label,opts){
+  opts=opts||{};
+  var type=opts.type||"text";
+  var cls="field"+(opts.span?" span"+opts.span:"");
+  var req=opts.required?' <span class="req">*</span>':"";
+  var input;
+  if(type==="textarea")
+    input='<textarea id="f-'+id+'" data-field="'+id+'" rows="'+(opts.rows||3)+'" placeholder="'+esc(opts.ph||"")+'"></textarea>';
+  else
+    input='<input id="f-'+id+'" data-field="'+id+'" type="'+type+'" '+(opts.mask?'data-mask="'+opts.mask+'" ':"")+
+      (opts.inputmode?'inputmode="'+opts.inputmode+'" ':"")+'placeholder="'+esc(opts.ph||"")+'" autocomplete="off">';
+  return '<div class="'+cls+'" data-wrap="'+id+'"><label for="f-'+id+'">'+esc(label)+req+'</label>'+input+
+    (opts.suffix?'<div class="suffix">'+esc(opts.suffix)+'</div>':"")+'</div>';
+}
+function chips(id,options,multi,ariaLabel){
+  return '<div class="chips" role="group" aria-label="'+esc(ariaLabel||id)+'">'+options.map(function(o){
+    return '<button type="button" class="chip" data-'+(multi?"multi":"choice")+'="'+id+
+      '" data-value="'+esc(o)+'" aria-pressed="false">'+esc(o)+'</button>';
+  }).join("")+'</div>';
+}
+function Q(id,label,options,detail){
+  return '<div class="q"><p class="qt">'+esc(label)+'</p>'+chips(id,options,false,label)+
+    (detail||"")+'</div>';
+}
+function QN(num,id,label,options,detail){
+  return '<div class="q"><p class="qt"><span class="num">'+num+'</span>'+esc(label)+'</p>'+
+    chips(id,options,false,label)+(detail||"")+'</div>';
+}
+function QM(num,id,label,options,detail){
+  return '<div class="q"><p class="qt">'+(num?'<span class="num">'+num+'</span>':"")+esc(label)+'</p>'+
+    chips(id,options,true,label)+(detail||"")+'</div>';
+}
+function detail(forId,values,inner){
+  return '<div class="detail" data-detail-for="'+forId+'" data-detail-values="'+esc(values)+'" hidden>'+inner+'</div>';
+}
+function sigPad(id,label){
+  return '<div class="field"><label>'+esc(label)+'</label>'+
+    '<div class="sig-wrap"><canvas data-sig="'+id+'" width="760" height="340"></canvas></div>'+
+    '<div class="sig-row"><span class="hint">Assine com o dedo, caneta ou mouse dentro do quadro.</span>'+
+    '<button type="button" class="btn small" data-clear-sig="'+id+'">Limpar assinatura</button></div></div>';
+}
+var SIM_NAO=["Sim","Não"], SIM_NAO_NAOSEI=["Sim","Não","Não sei"];
+var SAUDE=["Excelente","Muito boa","Boa","Razoável","Precária"];
+
+/* ---------------- Seções ---------------- */
+var UPPER=[18,17,16,15,14,13,12,11,21,22,23,24,25,26,27,28];
+var LOWER=[48,47,46,45,44,43,42,41,31,32,33,34,35,36,37,38];
+
+function odontHTML(which,title,dateId,obsId){
+  function teeth(list){ return '<div class="teeth">'+list.map(function(t){
+    return '<button type="button" class="tooth-btn" data-odont="'+which+'" data-tooth="'+t+'">'+t+'<small></small></button>';
+  }).join("")+'</div>'; }
+  return '<h3>'+esc(title)+'</h3>'+
+    '<div class="grid c2">'+F(dateId,"Data",{type:"date"})+'</div>'+
+    '<div class="odont" id="odont-'+which+'">'+
+      '<p class="arch-label">ARCADA SUPERIOR</p>'+teeth(UPPER)+
+      '<p class="arch-label">ARCADA INFERIOR</p>'+teeth(LOWER)+
+      '<div class="tooth-editor"><h4 data-editor-title="'+which+'">Dente selecionado</h4>'+
+        '<div class="grid c3">'+
+          F("od_"+which+"_a","a) Faces restauradas ou exodontias")+
+          F("od_"+which+"_b","b) Material utilizado ou cárie")+
+          F("od_"+which+"_c","c) Canais tratados / radiografias ou outras observações")+
+        '</div></div>'+
+      '<p class="legend"><b>Legenda:</b> a) faces restauradas ou exodontias · b) material utilizado ou cárie · '+
+      'c) canais tratados/radiografias ou outras observações. Toque em um dente para preencher a, b e c.</p>'+
+    '</div>'+
+    '<div class="grid" style="margin-top:13px">'+F(obsId,"Observações",{type:"textarea",rows:3})+'</div>';
+}
+
+function sectionHTML(){
+  var s1 =
+  '<div class="card"><h2>Informações do paciente</h2>'+
+  '<p class="lead">Dados de identificação do prontuário. Só o nome é obrigatório para salvar.</p>'+
+  '<div class="grid c3">'+
+    F("prontuario","Prontuário nº")+F("atendidoEm","Atendido em",{type:"date"})+
+    F("nome","Nome completo",{required:true,span:1})+
+  '</div><div class="grid c3" style="margin-top:13px">'+
+    F("rg","RG nº")+F("rgOrgao","Órgão Expedidor")+F("cpf","CPF nº",{mask:"cpf",inputmode:"numeric",ph:"000.000.000-00"})+
+    F("nascimento","Data de Nascimento",{type:"date"})+F("naturalidade","Naturalidade")+F("nacionalidade","Nacionalidade")+
+    F("estadoCivil","Estado Civil")+F("profissao","Profissão")+F("indicadoPor","Indicado por")+
+  '</div>'+
+  Q("sexo","Sexo",["Feminino","Masculino","Outro"])+
+  '<div class="grid c3">'+
+    F("telefone","Telefone",{mask:"phone",inputmode:"tel",ph:"(00) 0000-0000"})+
+    F("celular","Celular",{mask:"phone",inputmode:"tel",ph:"(00) 00000-0000"})+
+    F("email","Email",{type:"email",ph:"nome@email.com"})+
+  '</div><div class="grid c2" style="margin-top:13px">'+
+    F("enderecoRes","Endereço Residencial")+F("enderecoProf","Endereço Profissional")+
+    F("convenio","Convênio")+F("numInscricao","Nº de Inscrição")+
+    F("cdAnterior","CD anterior",{span:2})+
+  '</div>'+
+  '<h3>Responsável pelo tratamento</h3>'+
+  '<div class="grid c3">'+
+    F("respNome","Nome",{span:2})+F("respEstadoCivil","Estado Civil")+
+    F("respRg","RG nº")+F("respRgOrgao","Órgão Expedidor")+F("respCpf","CPF nº",{mask:"cpf",inputmode:"numeric"})+
+    F("respTelefone","Telefone",{mask:"phone",inputmode:"tel"})+
+    F("respCelular","Celular",{mask:"phone",inputmode:"tel"})+
+    F("respEmail","Email",{type:"email"})+
+  '</div>'+
+  '<h3>Cônjuge</h3>'+
+  '<div class="grid c3">'+
+    F("conjugeNome","Nome do cônjuge",{span:2})+F("conjugeCpf","CPF nº",{mask:"cpf",inputmode:"numeric"})+
+    F("conjugeRg","RG nº")+F("conjugeRgOrgao","Órgão Expedidor")+F("conjugeEmail","Email",{type:"email"})+
+    F("conjugeTelefone","Telefone",{mask:"phone",inputmode:"tel"})+
+    F("conjugeCelular","Celular",{mask:"phone",inputmode:"tel"})+
+  '</div></div>';
+
+  var s2 =
+  '<div class="card"><h2>Anamnese</h2>'+
+  '<p class="lead">Toque nas opções para assinalar. Os campos de detalhe aparecem quando necessários.</p>'+
+  Q("medicamento","Está tomando algum medicamento?",SIM_NAO,
+    detail("medicamento","Sim",F("medicamentoQuais","Quais (posologia e dose)?",{type:"textarea",rows:2})))+
+  Q("alergia","Tem algum tipo de alergia?",SIM_NAO_NAOSEI,
+    detail("alergia","Sim",F("alergiaQual","Qual?")))+
+  Q("pressao","Sua pressão é:",["Normal","Alta","Baixa","Controlada com medicamento"])+
+  Q("coracao","Tem ou teve algum problema de coração?",SIM_NAO,
+    detail("coracao","Sim",F("coracaoQual","Qual?")))+
+  Q("faltaAr","Sente falta de ar com frequência?",SIM_NAO)+
+  Q("diabetes","Tem diabetes?",SIM_NAO_NAOSEI)+
+  Q("sangramento","Quando se corta, há um sangramento:",["Normal","Excessivo"])+
+  Q("cicatrizacao","Sua cicatrização é:",["Normal","Complicada"])+
+  Q("cirurgia","Já fez alguma cirurgia?",SIM_NAO)+
+  Q("gestante","Gestante?",SIM_NAO_NAOSEI,
+    detail("gestante","Sim",F("gestanteSemanas","Semanas",{inputmode:"numeric"})))+
+  '<div class="grid" style="margin-top:14px">'+
+    F("problemasSaude","Problemas de saúde que já teve:",{type:"textarea",rows:3})+
+    F("queixaPrincipal","Queixa principal:",{type:"textarea",rows:3})+
+  '</div>'+
+  Q("reacaoAnestesia","Já teve alguma reação com anestesia dental?",SIM_NAO,
+    detail("reacaoAnestesia","Sim",F("reacaoAnestesiaQual","Qual?")))+
+  '<div class="grid c2" style="margin:6px 0">'+
+    F("ultimoTratamento","Quando foi seu último tratamento dentário?")+
+    F("escovaVezes","Quantas vezes escova os dentes por dia?",{inputmode:"numeric",suffix:"vezes/dia"})+
+  '</div>'+
+  Q("dorDentes","Tem sentido alguma dor nos dentes ou na gengiva?",SIM_NAO)+
+  Q("gengivaSangra","Sua gengiva sangra?",["Sim","Não","Durante a higiene","Às vezes"])+
+  Q("gostoRuim","Tem sentido gosto ruim na boca ou boca seca?",SIM_NAO)+
+  Q("fioDental","Usa fio dental?",["Diariamente","Às vezes"])+
+  Q("dorEstalos","Sente dores ou estalos no maxilar ou no ouvido?",SIM_NAO)+
+  Q("rangeDentes","Range os dentes de dia ou de noite?",SIM_NAO)+
+  Q("feridaBolha","Já teve alguma ferida ou bolha na face ou nos lábios?",SIM_NAO)+
+  Q("fuma","Fuma?",SIM_NAO,
+    detail("fuma","Sim",F("fumaQuantidade","Quantidade:")))+
+  '<div class="declaration">Declaro para fins de direito que as informações acima prestadas são verdadeiras.</div>'+
+  '<div class="grid c2">'+
+    F("cidadeAssinatura","Local")+F("dataAssinatura","Data",{type:"date"})+
+    F("assinaturaNome","Assinatura do paciente ou responsável legal — nome por extenso",{span:2})+
+  '</div><div style="margin-top:13px">'+sigPad("sigPaciente","Assinatura do paciente ou responsável legal")+'</div>'+
+  '</div>';
+
+  var doencas=["Amigdalite","Asma","Bronquite","Sinusite","Rinite alérgica","Cefaleia","Enxaqueca",
+    "Diabetes","Pressão alta (HAS)","Coração","Derrame (AVC)","Gastrite","Refluxo","Depressão",
+    "Doença renal (rins)","Psoríase","Lúpus","Artrite reumatoide","Artrose","Gota","Tendinite",
+    "Anemia","Dengue / zika / chikungunya","Febre reumática","Febre amarela","Hanseníase",
+    "Herpes-zóster (cobreiro)","Tireoide","Parkinson","Fibromialgia","Infecções","Câncer","Outra"];
+  var habitos=["Fumo","Onicofagia","Morder língua / bochecha / lábios","Mascar chicletes",
+    "Mastigar gelo / bala dura","Morder caneta / outro objeto",
+    "Língua entre dentes quando em repouso / concentrado","Apoiar mão em mento","Apoiar mão em face",
+    "Uso contínuo de celular","Uso contínuo de computador","Outros"];
+  var sono=["Reparador","Não reparador","Sonolência diurna excessiva",
+    "Dificuldade em iniciar ou manter o sono","Insônia","Sono leve","Acorda durante o sono",
+    "Fala dormindo","Sonhos vívidos / pesadelos","Pernas inquietas","Ronco","Apneia",
+    "Range os dentes","Outros"];
+  var comport=["Tranquilo","Calmo","Ativo","Alegre","Contente","Animado","Ansioso","Triste",
+    "Deprimido","Está sob estresse","Angustiado","Preocupado","Desanimado","Irritado","Cansado",
+    "Falta de energia","Solitário","Alteração no sono","Dificuldade para dormir",
+    "Vontade de ficar só dormindo","Fadiga","Dolorido","Fraqueza","Alteração de peso",
+    "Comendo demais","Perda de apetite","Falta de concentração","Alteração em memória",
+    "Perda de interesse em atividades que antes eram prazerosas","Pensamentos perturbadores",
+    "Sensação de peso no corpo ou parte dele"];
+  var histMed=[["hmInfeccoes","Infecções"],["hmCardio","Doenças cardiovasculares"],
+    ["hmHemato","Doenças hematológicas"],["hmRespiratorias","Doenças respiratórias"],
+    ["hmDigestorio","Doenças do sistema digestório"],["hmUrogenital","Doença urogenital"],
+    ["hmNeurologicas","Doenças neurológicas"],["hmMetabolismo","Doenças do metabolismo"],
+    ["hmReumato","Doenças reumatológicas"],["hmHormonais","Alterações hormonais"],
+    ["hmMusculo","Alterações musculoesqueléticas"],
+    ["hmComportamental","Alteração comportamental ou psiquiátrica"],["hmCancer","Câncer"],
+    ["hmAlergias","Alergias / Intolerâncias"],["hmOtologicos","Distúrbios otológicos"],
+    ["hmCirurgias","Cirurgias"],["hmAnestesiaGeral","Anestesia geral"]];
+
+  var s3 =
+  '<div class="card"><h2>História — Questionário</h2>'+
+  '<p class="lead">Responda tocando nas opções. Nas listas, pode assinalar mais de uma.</p>'+
+  QN("1.","saudeGeral","Como você classifica sua saúde geral?",SAUDE)+
+  QN("2.","saudeOral","Você diria que sua saúde oral em geral é:",SAUDE)+
+  QN("3.","gravida","Se mulher, está grávida?",["Sim","Não","No climatério","Em menopausa"],
+    detail("gravida","Sim",F("gravidaSemanas","Quantas semanas?",{inputmode:"numeric"})))+
+  QN("4.","tratMedicoRecente","Você está ou esteve em tratamento médico recentemente?",["Não","Sim"],
+    detail("tratMedicoRecente","Sim",F("tratMedicoRecenteQuais","Quais?",{type:"textarea",rows:2})))+
+  QM("5.","temOuTeve","Tem ou teve: (assinale todas que se aplicam)",doencas)+
+  Q("familiaProblemas","Alguém da sua família (avós, pais, irmãos, primos…) apresentou ou apresenta algum dos problemas acima ou outros?",SIM_NAO,
+    detail("familiaProblemas","Sim",F("familiaProblemasQuais","Se sim, quais / grau de parentesco?",{type:"textarea",rows:2})))+
+  QN("6.","tratMedicoAtual","Atualmente está em tratamento médico?",SIM_NAO,
+    detail("tratMedicoAtual","Sim",
+      '<div class="grid">'+F("tratMedicoAtualQuais","Se sim, para quais?",{type:"textarea",rows:2})+
+      F("medicamentosDetalhe","Medicamentos (finalidade / nome / dose / posologia):",{type:"textarea",rows:3})+'</div>'))+
+  QN("7.","fitoterapia","Faz uso de chás / fitoterapia / suplementos?",SIM_NAO,
+    detail("fitoterapia","Sim",F("fitoterapiaQuais","Se sim, quais / finalidade?",{type:"textarea",rows:2})))+
+  '<h3>8. História médica</h3><div class="grid c2">'+
+    histMed.map(function(h){ return F(h[0],h[1]+":"); }).join("")+
+  '</div>'+
+  QN("9.","dorFaceMes","Você já teve dor na face, nos maxilares, têmporas, na frente do ouvido, ou no ouvido, no mês passado?",SIM_NAO)+
+  QN("10.a","travamentoAtm","Alguma vez teve travamento na articulação (ATM) de forma que não foi possível abrir totalmente a boca?",SIM_NAO,
+    detail("travamentoAtm","Sim",
+      Q("travamentoTipo","O travamento foi com a boca:",["Aberta","Fechada"])+
+      Q("travamentoLimitacao","Esta limitação de abertura de boca foi severa a ponto de interferir com a sua capacidade de mastigar?",SIM_NAO)))+
+  QN("11.","estalosMastigar","Você ouve estalos quando mastiga, abre ou fecha a boca?",SIM_NAO,
+    detail("estalosMastigar","Sim",
+      Q("barulhoOsso","Quando você mastiga, abre ou fecha a boca, você ouve barulho na frente do ouvido, como se fosse osso contra osso?",SIM_NAO)))+
+  QN("12.","rangeDormindo","Você já percebeu ou alguém falou que você range ou aperta os dentes quando está dormindo?",SIM_NAO)+
+  QN("13.","rangeDia","Durante o dia, você range ou aperta os dentes?",SIM_NAO)+
+  QN("14.","mandibulaCansada","Você sente a sua boca/mandíbula cansada ou dolorida quando acorda de manhã?",SIM_NAO)+
+  QN("15.","zumbidos","Você ouve apitos ou zumbidos nos seus ouvidos?",SIM_NAO,
+    detail("zumbidos","Sim",Q("zumbidosOtorrino","Foi avaliado por médico otorrinolaringologista?",SIM_NAO)))+
+  QN("16.","encaixeDesconfortavel","Quando seus dentes se encostam ou encaixam, você sente que é desconfortável ou diferente?",SIM_NAO)+
+  QN("17.","doencaArticulacoes","Você tem artrite reumatoide, lúpus ou qualquer outra doença que afeta muitas articulações do seu corpo?",SIM_NAO,
+    detail("doencaArticulacoes","Sim",Q("doencaArticulacoesFamilia","Sabe se mais alguém na sua família (avós, pais, irmãos etc.) teve?",SIM_NAO)))+
+  QN("18.","outraArticulacao","Você já teve, ou tem, alguma articulação que fica dolorida ou incha sem ser a articulação perto do ouvido (ATM)?",SIM_NAO,
+    detail("outraArticulacao","Sim",Q("outraArticulacaoVezes","A dor ou inchaço que você sente nessa articulação apareceu várias vezes nos últimos 12 meses?",SIM_NAO)))+
+  QN("19.","traumaFace","Você teve recentemente alguma pancada ou trauma na face ou na mandíbula ou no queixo?",SIM_NAO)+
+  QN("20.","dorAntesTrauma","A sua dor na face (em locais como a região das bochechas/maxilares, nos lados da cabeça, na frente do ouvido ou no ouvido) já existia antes da pancada ou trauma?",SIM_NAO)+
+  QN("21.","cefaleia6meses","Durante os últimos 6 meses você teve cefaleia ou enxaqueca?",SIM_NAO,
+    detail("cefaleia6meses","Sim",Q("cefaleiaNeuro","Foi avaliado por médico neurologista?",SIM_NAO)))+
+  QM("22.","habitos","Hábitos: (assinale todos que se aplicam)",habitos)+
+  QN("23.","respiracao","Respiração:",["Nasal","Bucal","Mista","Apical","Diafragmática"])+
+  QN("24.","posturaDormir","Postura ao dormir:",["Decúbito dorsal",
+    "Decúbito dorsal com braço/travesseiro alto apoiando a cabeça","Decúbito lateral",
+    "Decúbito lateral com mão/braço apoiando a face","Decúbito ventral"])+
+  QM("25.","sono","Sono: (assinale todos que se aplicam)",sono)+
+  '<div class="grid c3" style="margin-top:6px">'+
+    F("sonoHoras","Dorme em média quantas horas/noite?",{inputmode:"decimal"})+
+    F("sonoDormeAs","Dorme às",{type:"time"})+F("sonoAcordaAs","E acorda às",{type:"time"})+
+    F("sonoFimSemana","Aos fins de semana / folgas?",{span:3})+
+  '</div>'+
+  Q("sonoMedicacao","Faz uso de medicação para dormir?",SIM_NAO,
+    detail("sonoMedicacao","Sim",F("sonoMedicacaoQual","Qual?")))+
+  Q("placaMordida","Faz uso de placa de mordida?",SIM_NAO)+
+  Q("aparelhoRonco","Faz uso de aparelho para ronco? CPAP?",SIM_NAO)+
+  '<div class="grid">'+F("sonoOutras","Outras anotações importantes:",{type:"textarea",rows:2})+'</div>'+
+  QM("26.","comportamental","Comportamental — nas últimas 4 semanas, como tem se sentido? (assinale todos que se aplicam)",comport)+
+  '<div class="grid" style="margin-top:8px">'+
+    F("comportPrejudica","Os itens assinalados acima prejudicam o seu bem-estar e o seu dia a dia?",{type:"textarea",rows:2})+
+    F("comportMudanca","Teve alguma mudança de vida recente? (por ex.: emprego, familiar, pessoal…)",{type:"textarea",rows:2})+
+    F("comportCausa","O que você acha que é a causa do seu problema?",{type:"textarea",rows:2})+
+    F("comportAjuda","Procurou ajuda profissional?",{type:"textarea",rows:2})+
+  '</div>'+
+  '<div class="grid" style="margin-top:14px">'+
+    F("comportConsulta","27. Comportamento durante a consulta:",{type:"textarea",rows:2})+
+    F("atividadeFisica","28. Atividade física — pratica alguma atividade física?",{type:"textarea",rows:2})+
+    F("lazer","29. Lazer — o que faz em seu tempo livre / de lazer?",{type:"textarea",rows:2})+
+  '</div>'+
+  '<h3>Conclusão do questionário</h3><div class="grid">'+
+    F("comorbidades","Comorbidades:",{type:"textarea",rows:3})+
+    F("examesComplementares","Exames complementares:",{type:"textarea",rows:3})+
+    F("conduta","Conduta:",{type:"textarea",rows:3})+
+  '</div></div>';
+
+  var s4 =
+  '<div class="card"><h2>Exame físico</h2>'+
+  '<h3 style="margin-top:6px">Avaliação física</h3>'+
+  '<div class="grid c3">'+
+    F("estadoGeral","Estado Geral:",{span:2})+
+    F("peso","Peso Referido (kg)",{inputmode:"decimal"})+
+    F("altura","Altura (m)",{inputmode:"decimal"})+
+    F("freqCardiaca","Freq. Cardíaca (bpm)",{inputmode:"numeric"})+
+    F("pa","PA (mmHg, em repouso)",{ph:"120 x 80"})+
+  '</div>'+
+  '<h3>Condições dentárias</h3>'+
+  odontHTML("pre","Condições pré-tratamento","odontPreData","odontPreObs")+
+  odontHTML("pos","Condições pós-tratamento","odontPosData","odontPosObs")+
+  '</div>';
+
+  function opcao(n){
+    return '<h3>Opção '+n+'</h3><div class="grid">'+
+      F("op"+n+"Propositos","Propósitos:",{type:"textarea",rows:2})+
+      F("op"+n+"Riscos","Riscos:",{type:"textarea",rows:2})+
+      F("op"+n+"Custos","Custos:",{type:"textarea",rows:2})+'</div>';
+  }
+  var consent =
+"Declaro que o(a) cirurgião(ã)-dentista esclareceu-me adequadamente os propósitos, riscos, custos e alternativas de tratamento, bem como que o sucesso do tratamento dependerá da resposta biológica do meu organismo à técnica empregada e de minha colaboração, atendimento às prescrições, encaminhamentos e demais solicitações do profissional.\n\n"+
+"Declaro, ainda, que estou ciente que eventuais ausências às consultas e o não atendimento das orientações profissionais prejudicarão o resultado pretendido, uma vez que a Odontologia não se trata de uma ciência exata, sofrendo limitações. Informo que estou ciente de que, no curso do tratamento, dependendo da resposta biológica, poderá haver a necessidade de alteração do plano de tratamento, da técnica empregada e da previsão orçamentária. Por fim, aceito e autorizo a execução do tratamento — opção assinalada abaixo —, comprometendo-me a cumprir as orientações do profissional e arcando com os custos estipulados no orçamento apresentado.";
+
+  var s5 =
+  '<div class="card"><h2>Plano de tratamento — Consentimento esclarecido</h2>'+
+  '<div class="grid c2" style="margin-top:12px">'+
+    F("pacientePlano","Paciente:")+F("dentistaPlano","Cirurgião-Dentista:")+
+  '</div>'+
+  Q("opcaoTratamento","Opção de tratamento:",["Opção 1","Opção 2","Opção 3"])+
+  opcao(1)+opcao(2)+opcao(3)+
+  '<div class="consent-text">'+esc(consent)+'</div>'+
+  Q("opcaoAceita","Opção aceita e autorizada:",["Opção 1","Opção 2","Opção 3"])+
+  '<div class="grid c2">'+
+    F("localPlano","Local")+F("dataPlano","Data",{type:"date"})+
+    F("assinaturaPlanoNome","Assinatura do Paciente ou Responsável legal — nome por extenso")+
+    F("assinaturaDentistaNome","Cirurgião(ã)-Dentista — nome por extenso")+
+  '</div>'+
+  '<div class="grid c2" style="margin-top:13px">'+
+    sigPad("sigPlanoPaciente","Assinatura do Paciente ou Responsável legal")+
+    sigPad("sigDentista","Assinatura do(a) Cirurgião(ã)-Dentista")+
+  '</div></div>';
+
+  var s6 =
+  '<div class="card"><h2>Ficha clínica</h2>'+
+  '<p class="lead">Evolução e intercorrências do tratamento, inclusive observações.</p>'+
+  '<div id="fichaList"></div>'+
+  '<button type="button" class="btn" id="btnAddFicha">＋ Adicionar linha</button>'+
+  '</div>';
+
+  return [s1,s2,s3,s4,s5,s6];
+}
+
+var STEP_NAMES=["Paciente","Anamnese","História","Exame físico","Plano e consentimento","Ficha clínica"];
+var currentStep=0;
+
+function buildUI(){
+  $("#stepRow").innerHTML = STEP_NAMES.map(function(n,i){
+    return '<button type="button" class="step" data-goto="'+i+'"><span class="n">'+(i+1)+'</span>'+esc(n)+'</button>';
+  }).join("");
+  $("#sections").innerHTML = sectionHTML().map(function(html,i){
+    return '<section class="section" data-section="'+i+'" aria-label="'+esc(STEP_NAMES[i])+'">'+html+'</section>';
+  }).join("");
+}
+
+/* ---------------- Sincronização da tela ---------------- */
+var selTooth = { pre:18, pos:18 };
+
+function syncUI(){
+  $$("[data-field]").forEach(function(el){
+    var id = el.getAttribute("data-field");
+    if(id.indexOf("od_")===0) return;
+    el.value = data.fields[id] || "";
+  });
+  var pp = $('[data-field="pacientePlano"]');
+  if(pp) pp.placeholder = data.fields.nome || "";
+  $$("[data-choice]").forEach(function(el){
+    var on = data.fields[el.getAttribute("data-choice")] === el.getAttribute("data-value");
+    el.classList.toggle("sel", on); el.setAttribute("aria-pressed", on?"true":"false");
+  });
+  $$("[data-multi]").forEach(function(el){
+    var list = data.multi[el.getAttribute("data-multi")] || [];
+    var on = list.indexOf(el.getAttribute("data-value")) >= 0;
+    el.classList.toggle("sel", on); el.setAttribute("aria-pressed", on?"true":"false");
+  });
+  $$("[data-detail-for]").forEach(function(el){
+    var vals = el.getAttribute("data-detail-values").split("|");
+    el.hidden = vals.indexOf(data.fields[el.getAttribute("data-detail-for")]||"") < 0;
+  });
+  renderOdont("pre"); renderOdont("pos");
+  renderFicha(); restoreSigs(); updateProgress();
+}
+function updateProgress(){
+  var ids = {};
+  $$("[data-field]").forEach(function(el){
+    var id=el.getAttribute("data-field");
+    if(id.indexOf("od_")!==0) ids[id]=1;
+  });
+  $$("[data-choice]").forEach(function(el){ ids[el.getAttribute("data-choice")]=1; });
+  $$("[data-multi]").forEach(function(el){ ids[el.getAttribute("data-multi")]=1; });
+  var total=0, filled=0;
+  Object.keys(ids).forEach(function(id){
+    total++;
+    var v = data.fields[id];
+    if((v && String(v).trim()) || (data.multi[id] && data.multi[id].length)) filled++;
+  });
+  var pct = total ? Math.round(filled/total*100) : 0;
+  $("#progressBar").style.width = pct+"%";
+  $("#progressLabel").textContent = document.body.classList.contains("all-sections")
+    ? "Todas as seções · "+pct+"% preenchido"
+    : "Etapa "+(currentStep+1)+" de 6 — "+STEP_NAMES[currentStep]+" · "+pct+"% preenchido";
+}
+function showSection(i, scroll){
+  currentStep = Math.max(0, Math.min(5, i));
+  document.body.classList.remove("all-sections");
+  $("#btnAll").textContent = "Ver todas as seções";
+  $$(".section").forEach(function(el){
+    el.classList.toggle("active", +el.getAttribute("data-section")===currentStep);
+  });
+  $$(".step").forEach(function(el){
+    el.classList.toggle("active", +el.getAttribute("data-goto")===currentStep);
+  });
+  $("#btnPrev").disabled = currentStep===0;
+  $("#btnNext").disabled = currentStep===5;
+  updateProgress(); restoreSigs();
+  if(scroll) window.scrollTo({top:0, behavior:"smooth"});
+}
+
+/* ---------------- Odontograma ---------------- */
+function odontObj(which){ return which==="pre" ? data.odontPre : data.odontPos; }
+function renderOdont(which){
+  var obj = odontObj(which), sel = selTooth[which];
+  $$('[data-odont="'+which+'"]').forEach(function(btn){
+    var t = btn.getAttribute("data-tooth"), d = obj[t] || {};
+    var filled = !!(d.a||d.b||d.c);
+    btn.classList.toggle("filled", filled);
+    btn.classList.toggle("sel", +t===sel);
+    btn.querySelector("small").textContent = d.a || d.b || d.c || "";
+  });
+  var title = $('[data-editor-title="'+which+'"]');
+  if(title) title.textContent = "Dente "+sel+" — preencher a, b e c";
+  var d = obj[sel] || {};
+  ["a","b","c"].forEach(function(k){
+    var el = $('[data-field="od_'+which+'_'+k+'"]');
+    if(el && document.activeElement!==el) el.value = d[k]||"";
+  });
+}
+
+/* ---------------- Ficha clínica ---------------- */
+function renderFicha(){
+  var box = $("#fichaList"); if(!box) return;
+  box.innerHTML = data.ficha.map(function(row,i){
+    return '<div class="ficha-row"><div class="head"><b>Registro '+(i+1)+'</b>'+
+      (data.ficha.length>1 ? '<button type="button" class="btn small danger" data-del-ficha="'+i+'">Excluir linha</button>' : "")+
+      '</div><div class="grid c3">'+
+      '<div class="field"><label>Data</label><input type="date" data-ficha="'+i+'" data-ficha-k="data" value="'+esc(row.data||"")+'"></div>'+
+      '<div class="field"><label>Paciente / Responsável</label><input type="text" data-ficha="'+i+'" data-ficha-k="paciente" value="'+esc(row.paciente||"")+'" autocomplete="off"></div>'+
+      '<div class="field"><label>CD</label><input type="text" data-ficha="'+i+'" data-ficha-k="cd" value="'+esc(row.cd||"")+'" autocomplete="off"></div>'+
+      '</div><div class="field" style="margin-top:11px"><label>Evolução e intercorrências do tratamento, inclusive observações</label>'+
+      '<textarea rows="3" data-ficha="'+i+'" data-ficha-k="evolucao">'+esc(row.evolucao||"")+'</textarea></div></div>';
+  }).join("");
+}
+
+/* ---------------- Assinaturas ---------------- */
+function restoreSigs(){
+  $$("canvas[data-sig]").forEach(function(cv){
+    var ctx = cv.getContext("2d");
+    ctx.clearRect(0,0,cv.width,cv.height);
+    var url = data.sig[cv.getAttribute("data-sig")];
+    if(validSig(url)){ var img=new Image();
+      img.onload=function(){ ctx.drawImage(img,0,0,cv.width,cv.height); };
+      img.src=url; }
+  });
+}
+function initSigs(){
+  $$("canvas[data-sig]").forEach(function(cv){
+    var ctx=cv.getContext("2d"), drawing=false, last=null;
+    ctx.lineWidth=3.5; ctx.lineCap="round"; ctx.lineJoin="round"; ctx.strokeStyle="#14201d";
+    function pos(e){ var r=cv.getBoundingClientRect();
+      return { x:(e.clientX-r.left)*cv.width/r.width, y:(e.clientY-r.top)*cv.height/r.height }; }
+    cv.addEventListener("pointerdown",function(e){
+      drawing=true; last=pos(e); cv.setPointerCapture(e.pointerId); e.preventDefault();
+    });
+    cv.addEventListener("pointermove",function(e){
+      if(!drawing) return; var p=pos(e);
+      ctx.beginPath(); ctx.moveTo(last.x,last.y); ctx.lineTo(p.x,p.y); ctx.stroke();
+      last=p; e.preventDefault();
+    });
+    function end(){
+      if(!drawing) return; drawing=false;
+      data.sig[cv.getAttribute("data-sig")] = cv.toDataURL("image/png");
+      autosave();
+    }
+    cv.addEventListener("pointerup",end);
+    cv.addEventListener("pointercancel",end);
+  });
+}
+
+/* ---------------- Máscaras leves ---------------- */
+function applyMask(el){
+  var mask=el.getAttribute("data-mask"); if(!mask) return;
+  var d=el.value.replace(/\D/g,"");
+  if(mask==="cpf"){
+    d=d.slice(0,11);
+    el.value=d.replace(/(\d{3})(\d)/,"$1.$2").replace(/(\d{3})(\d)/,"$1.$2").replace(/(\d{3})(\d{1,2})$/,"$1-$2");
+  }else if(mask==="phone"){
+    d=d.slice(0,11);
+    if(d.length>6) el.value="("+d.slice(0,2)+") "+d.slice(2,d.length-4)+"-"+d.slice(-4);
+    else if(d.length>2) el.value="("+d.slice(0,2)+") "+d.slice(2);
+    else el.value=d;
+  }
+}
+
+/* ---------------- Eventos de preenchimento ---------------- */
+document.addEventListener("input",function(e){
+  var el=e.target;
+  if(el.hasAttribute && el.hasAttribute("data-field")){
+    var id=el.getAttribute("data-field");
+    if(id.indexOf("od_")===0){
+      var parts=id.split("_"), which=parts[1], k=parts[2], obj=odontObj(which);
+      var t=selTooth[which];
+      obj[t]=obj[t]||{}; obj[t][k]=el.value;
+      if(!obj[t].a && !obj[t].b && !obj[t].c) delete obj[t];
+      renderOdont(which);
+    }else{
+      applyMask(el);
+      data.fields[id]=el.value;
+      if(id==="nome"){ var w=$('[data-wrap="nome"]'); if(w) w.classList.remove("invalid");
+        var pp=$('[data-field="pacientePlano"]'); if(pp) pp.placeholder=el.value; }
+      updateProgress();
+    }
+    autosave();
+  }
+  if(el.hasAttribute && el.hasAttribute("data-ficha")){
+    var i=+el.getAttribute("data-ficha"), k2=el.getAttribute("data-ficha-k");
+    if(data.ficha[i]){ data.ficha[i][k2]=el.value; autosave(); }
+  }
+});
+document.addEventListener("click",function(e){
+  var el=e.target.closest ? e.target.closest("button") : null;
+  if(!el) return;
+  if(el.hasAttribute("data-choice")){
+    var id=el.getAttribute("data-choice"), val=el.getAttribute("data-value");
+    data.fields[id] = (data.fields[id]===val) ? "" : val;
+    syncUI(); autosave(); return;
+  }
+  if(el.hasAttribute("data-multi")){
+    var mid=el.getAttribute("data-multi"), mval=el.getAttribute("data-value");
+    var list=data.multi[mid]||[], idx=list.indexOf(mval);
+    if(idx>=0) list.splice(idx,1); else list.push(mval);
+    data.multi[mid]=list; syncUI(); autosave(); return;
+  }
+  if(el.hasAttribute("data-goto")){ showSection(+el.getAttribute("data-goto"), true); return; }
+  if(el.hasAttribute("data-odont")){
+    var which=el.getAttribute("data-odont");
+    selTooth[which]=+el.getAttribute("data-tooth");
+    renderOdont(which);
+    var first=$('[data-field="od_'+which+'_a"]'); if(first) first.focus();
+    return;
+  }
+  if(el.hasAttribute("data-clear-sig")){
+    delete data.sig[el.getAttribute("data-clear-sig")];
+    restoreSigs(); autosave(); return;
+  }
+  if(el.hasAttribute("data-del-ficha")){
+    data.ficha.splice(+el.getAttribute("data-del-ficha"),1);
+    if(!data.ficha.length) data.ficha=[{data:todayISO(),evolucao:"",paciente:"",cd:""}];
+    renderFicha(); autosave(); return;
+  }
+  if(el.id==="btnAddFicha"){
+    data.ficha.push({data:todayISO(),evolucao:"",paciente:"",cd:""});
+    renderFicha(); autosave();
+    var rows=$$("#fichaList textarea"); if(rows.length) rows[rows.length-1].focus();
+    return;
+  }
+  if(el.hasAttribute("data-open")){ openRecord(el.getAttribute("data-open")); return; }
+  if(el.hasAttribute("data-del")){ deleteRecord(el.getAttribute("data-del")); return; }
+});
+
+/* ---------------- Lista de salvas ---------------- */
+function updateSavedCount(){
+  $("#savedCount").textContent = store.records.length ? "("+store.records.length+")" : "";
+}
+function renderList(){
+  var q=($("#searchInput").value||"").trim().toLowerCase();
+  var list=store.records.slice().sort(function(a,b){ return (b.updatedAt||0)-(a.updatedAt||0); })
+    .filter(function(r){ return !q || ((r.fields&&r.fields.nome)||"").toLowerCase().indexOf(q)>=0; });
+  var box=$("#recordList");
+  if(!list.length){
+    box.innerHTML='<p class="empty">'+(store.records.length
+      ? "Nenhuma anamnese encontrada para essa busca."
+      : "Nenhuma anamnese salva ainda. Preencha o nome do paciente e toque em Salvar.")+'</p>';
+    return;
+  }
+  box.innerHTML=list.map(function(r){
+    var f=r.fields||{};
+    var meta=[];
+    if(f.prontuario) meta.push("Prontuário nº "+f.prontuario);
+    if(f.celular) meta.push(f.celular);
+    meta.push("Atualizada em "+fmtDateTime(r.updatedAt));
+    return '<div class="record"><div class="who"><div class="name">'+esc(f.nome||"(sem nome)")+
+      (r.id===data.id?' <span style="color:var(--teal);font-size:.82rem">· aberta agora</span>':"")+
+      '</div><div class="meta">'+esc(meta.join(" · "))+'</div></div>'+
+      '<div class="acts"><button type="button" class="btn small primary" data-open="'+r.id+'">Abrir</button>'+
+      '<button type="button" class="btn small danger" data-del="'+r.id+'">Excluir</button></div></div>';
+  }).join("");
+}
+function saveStoreRaw(){
+  try{ localStorage.setItem(STORAGE_KEY, JSON.stringify(store)); }catch(e){}
+}
+function openRecord(id){
+  persist(false);
+  var rec=null;
+  store.records.forEach(function(r){ if(r.id===id) rec=r; });
+  if(!rec) return;
+  data=normalize(rec); store.currentId=data.id; saveStoreRaw();
+  syncUI(); renderList(); showSection(0,true);
+  $("#savedPanel").classList.remove("open");
+  setStatus("Anamnese de "+(data.fields.nome||"")+" aberta · salva neste aparelho");
+  toast("Anamnese aberta ✓");
+}
+function deleteRecord(id){
+  var rec=null;
+  store.records.forEach(function(r){ if(r.id===id) rec=r; });
+  var nome=rec&&rec.fields?rec.fields.nome:"";
+  askConfirm("Excluir definitivamente a anamnese de "+(nome||"este paciente")+" deste aparelho? Se tiver exportado o JSON, o backup continua no arquivo.",function(){
+    store.records=store.records.filter(function(r){ return r.id!==id; });
+    if(data.id===id){
+      data = store.records.length ? normalize(store.records[0]) : blankRecord();
+      store.currentId=data.id; syncUI(); showSection(0,false);
+    }
+    saveStoreRaw(); renderList(); updateSavedCount();
+    toast("Anamnese excluída");
+  });
+}
+
+/* ---------------- Ações principais ---------------- */
+function requireName(){
+  if((data.fields.nome||"").trim()) return true;
+  showSection(0,true);
+  var w=$('[data-wrap="nome"]'); if(w) w.classList.add("invalid");
+  var input=$('[data-field="nome"]'); if(input) setTimeout(function(){ input.focus(); },350);
+  toast("Preencha o nome do paciente para salvar");
+  return false;
+}
+$("#btnSave").addEventListener("click",function(){ if(requireName()) persist(true); });
+$("#btnPrev").addEventListener("click",function(){ showSection(currentStep-1,true); });
+$("#btnNext").addEventListener("click",function(){
+  if(currentStep===0 && !requireName()) return;
+  persist(false); showSection(currentStep+1,true);
+});
+$("#btnNew").addEventListener("click",function(){
+  var hasData=(data.fields.nome||"").trim();
+  function start(){
+    persist(false);
+    data=blankRecord(); store.currentId=data.id;
+    syncUI(); renderList(); showSection(0,true);
+    setStatus("Nova anamnese — preencha o nome do paciente para salvar automaticamente.");
+    var input=$('[data-field="nome"]'); if(input) setTimeout(function(){ input.focus(); },350);
+  }
+  if(hasData) askConfirm("Começar uma nova anamnese? A atual ("+data.fields.nome+") continua salva neste aparelho.",start);
+  else start();
+});
+$("#btnSaved").addEventListener("click",function(){
+  var p=$("#savedPanel"); p.classList.toggle("open");
+  if(p.classList.contains("open")){ renderList(); $("#searchInput").focus(); }
+});
+$("#searchInput").addEventListener("input",renderList);
+$("#btnAll").addEventListener("click",function(){
+  var on=document.body.classList.toggle("all-sections");
+  this.textContent = on ? "Ver por etapas" : "Ver todas as seções";
+  if(on){ $$(".section").forEach(function(el){ el.classList.add("active"); }); restoreSigs(); }
+  else showSection(currentStep,false);
+  updateProgress();
+});
+
+/* ---------------- Exportar / importar JSON ---------------- */
+$("#btnExport").addEventListener("click",function(){
+  persist(false);
+  if(!store.records.length){ toast("Nada para exportar ainda — salve uma anamnese primeiro"); return; }
+  var payload={ sistema:"Anamnese Online — Lilian Reis", exportadoEm:new Date().toISOString(),
+    records:store.records };
+  var blob=new Blob([JSON.stringify(payload,null,2)],{type:"application/json"});
+  var a=document.createElement("a");
+  a.href=URL.createObjectURL(blob);
+  a.download="anamneses-backup-"+todayISO()+".json";
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(function(){ URL.revokeObjectURL(a.href); },4000);
+  toast("Backup JSON exportado ("+store.records.length+" anamnese(s)) ✓");
+});
+$("#btnImport").addEventListener("click",function(){ $("#fileImport").click(); });
+$("#fileImport").addEventListener("change",function(){
+  var file=this.files&&this.files[0]; this.value="";
+  if(!file) return;
+  var reader=new FileReader();
+  reader.onload=function(){
+    try{
+      var parsed=JSON.parse(String(reader.result));
+      var incoming = Array.isArray(parsed) ? parsed
+        : (parsed && Array.isArray(parsed.records)) ? parsed.records
+        : (parsed && parsed.fields) ? [parsed] : null;
+      if(!incoming) throw new Error("formato");
+      var count=0, first=null;
+      incoming.forEach(function(r){
+        if(!r || typeof r!=="object" || !r.fields) return;
+        if(!r.id) r.id=uid();
+        r=normalize(r);
+        var replaced=false;
+        store.records=store.records.map(function(x){ if(x.id===r.id){ replaced=true; return r; } return x; });
+        if(!replaced) store.records.unshift(r);
+        if(!first) first=r;
+        count++;
+      });
+      if(!count) throw new Error("vazio");
+      saveStoreRaw(); renderList(); updateSavedCount();
+      toast(count+" anamnese(s) importada(s) ✓");
+      if(first) openRecord(first.id);
+    }catch(e){ toast("Não consegui importar: arquivo JSON inválido"); }
+  };
+  reader.readAsText(file);
+});
+
+/* ---------------- PDF (prévia + impressão) ---------------- */
+function pv(id){ var v=data.fields[id]; return v&&String(v).trim() ? String(v).trim() : "—"; }
+function pvDate(id){ var v=data.fields[id]; return v ? fmtDate(v) : "—"; }
+function pm(id){ var l=data.multi[id]||[]; return l.length ? l.join(", ") : "—"; }
+function prow(label,value){ return "<tr><td class='k'>"+esc(label)+"</td><td>"+esc(value)+"</td></tr>"; }
+function ptable(pairs){ return "<table>"+pairs.map(function(p){ return prow(p[0],p[1]); }).join("")+"</table>"; }
+function pqa(label,answer,detail){
+  return "<p class='qa'><b>"+esc(label)+"</b> <span class='ans'>"+esc(answer)+"</span>"+
+    (detail?" &nbsp;"+esc(detail):"")+"</p>";
+}
+function odontPrint(obj){
+  function arch(list){
+    var head="<tr>"+list.map(function(t){ return "<td><b>"+t+"</b></td>"; }).join("")+"</tr>";
+    var rows=["a","b","c"].map(function(k){
+      return "<tr>"+list.map(function(t){
+        var d=obj[t]||{}; return "<td class='abc'>"+k+": "+esc(d[k]||"")+"</td>";
+      }).join("")+"</tr>";
+    }).join("");
+    return "<table class='odont'>"+head+rows+"</table>";
+  }
+  return arch(UPPER)+arch(LOWER)+
+    "<p style='font-size:10.5px;color:#555'>a: faces restauradas ou exodontias · b: material utilizado ou cárie · c: canais tratados/radiografias ou outras observações.</p>";
+}
+function sigPrint(sigId,name){
+  var url=validSig(data.sig[sigId]) ? data.sig[sigId] : null;
+  return (url?"<img class='sig-img' alt='Assinatura' src='"+esc(url)+"'>":"<div style='height:44px'></div>")+
+    "<div class='sig-line'>"+esc(name||"Assinatura")+"</div>";
+}
+function buildPrintDoc(){
+  var f=data.fields;
+  var consent=
+"Declaro que o(a) cirurgião(ã)-dentista esclareceu-me adequadamente os propósitos, riscos, custos e alternativas de tratamento, bem como que o sucesso do tratamento dependerá da resposta biológica do meu organismo à técnica empregada e de minha colaboração, atendimento às prescrições, encaminhamentos e demais solicitações do profissional.\n\n"+
+"Declaro, ainda, que estou ciente que eventuais ausências às consultas e o não atendimento das orientações profissionais prejudicarão o resultado pretendido, uma vez que a Odontologia não se trata de uma ciência exata, sofrendo limitações. Informo que estou ciente de que, no curso do tratamento, dependendo da resposta biológica, poderá haver a necessidade de alteração do plano de tratamento, da técnica empregada e da previsão orçamentária. Por fim, aceito e autorizo a execução do tratamento — opção assinalada abaixo —, comprometendo-me a cumprir as orientações do profissional e arcando com os custos estipulados no orçamento apresentado.";
+  var histMed=[["Infecções","hmInfeccoes"],["Doenças cardiovasculares","hmCardio"],
+    ["Doenças hematológicas","hmHemato"],["Doenças respiratórias","hmRespiratorias"],
+    ["Doenças do sistema digestório","hmDigestorio"],["Doença urogenital","hmUrogenital"],
+    ["Doenças neurológicas","hmNeurologicas"],["Doenças do metabolismo","hmMetabolismo"],
+    ["Doenças reumatológicas","hmReumato"],["Alterações hormonais","hmHormonais"],
+    ["Alterações musculoesqueléticas","hmMusculo"],
+    ["Alteração comportamental ou psiquiátrica","hmComportamental"],["Câncer","hmCancer"],
+    ["Alergias / Intolerâncias","hmAlergias"],["Distúrbios otológicos","hmOtologicos"],
+    ["Cirurgias","hmCirurgias"],["Anestesia geral","hmAnestesiaGeral"]];
+  var fichaRows=data.ficha.filter(function(r){ return r.evolucao||r.paciente||r.cd; });
+  if(!fichaRows.length) fichaRows=[{data:"",evolucao:"",paciente:"",cd:""}];
+
+  return ""+
+  "<div class='p-head'><div class='t1'>Prontuário Odontológico</div>"+
+  "<div class='t2'>Lilian Reis</div>"+
+  "<div class='t3'>Cirurgião-Dentista · CROSP nº 182647 SP</div></div>"+
+
+  "<h2>Informações do paciente</h2>"+
+  ptable([["Prontuário nº",pv("prontuario")],["Atendido em",pvDate("atendidoEm")],
+    ["Nome",pv("nome")],["RG nº",pv("rg")+"  ·  Órgão Expedidor: "+pv("rgOrgao")],
+    ["CPF nº",pv("cpf")],["Data de Nascimento",pvDate("nascimento")],["Sexo",pv("sexo")],
+    ["Naturalidade",pv("naturalidade")],["Nacionalidade",pv("nacionalidade")],
+    ["Estado Civil",pv("estadoCivil")],["Profissão",pv("profissao")],
+    ["Telefone",pv("telefone")],["Celular",pv("celular")],["Email",pv("email")],
+    ["Endereço Residencial",pv("enderecoRes")],["Endereço Profissional",pv("enderecoProf")],
+    ["Indicado por",pv("indicadoPor")],["Convênio",pv("convenio")],
+    ["Nº de Inscrição",pv("numInscricao")],["CD anterior",pv("cdAnterior")]])+
+  "<h3>Responsável pelo tratamento</h3>"+
+  ptable([["Nome",pv("respNome")],["RG nº",pv("respRg")+"  ·  Órgão Expedidor: "+pv("respRgOrgao")],
+    ["CPF nº",pv("respCpf")],["Telefone",pv("respTelefone")],["Celular",pv("respCelular")],
+    ["Email",pv("respEmail")],["Estado Civil",pv("respEstadoCivil")],
+    ["Cônjuge",pv("conjugeNome")],
+    ["RG do cônjuge",pv("conjugeRg")+"  ·  Órgão Expedidor: "+pv("conjugeRgOrgao")],
+    ["CPF do cônjuge",pv("conjugeCpf")],["Telefone do cônjuge",pv("conjugeTelefone")],
+    ["Celular do cônjuge",pv("conjugeCelular")],["Email do cônjuge",pv("conjugeEmail")]])+
+
+  "<h2>Anamnese</h2>"+
+  pqa("Está tomando algum medicamento?",pv("medicamento"),f.medicamentoQuais?"Quais (posologia e dose): "+f.medicamentoQuais:"")+
+  pqa("Tem algum tipo de alergia?",pv("alergia"),f.alergiaQual?"Qual: "+f.alergiaQual:"")+
+  pqa("Sua pressão é:",pv("pressao"))+
+  pqa("Tem ou teve algum problema de coração?",pv("coracao"),f.coracaoQual?"Qual: "+f.coracaoQual:"")+
+  pqa("Sente falta de ar com frequência?",pv("faltaAr"))+
+  pqa("Tem diabetes?",pv("diabetes"))+
+  pqa("Quando se corta, há um sangramento:",pv("sangramento"))+
+  pqa("Sua cicatrização é:",pv("cicatrizacao"))+
+  pqa("Já fez alguma cirurgia?",pv("cirurgia"))+
+  pqa("Gestante?",pv("gestante"),f.gestanteSemanas?"Semanas: "+f.gestanteSemanas:"")+
+  pqa("Problemas de saúde que já teve:",pv("problemasSaude"))+
+  pqa("Queixa principal:",pv("queixaPrincipal"))+
+  pqa("Já teve alguma reação com anestesia dental?",pv("reacaoAnestesia"),f.reacaoAnestesiaQual?"Qual: "+f.reacaoAnestesiaQual:"")+
+  pqa("Quando foi seu último tratamento dentário?",pv("ultimoTratamento"))+
+  pqa("Tem sentido alguma dor nos dentes ou na gengiva?",pv("dorDentes"))+
+  pqa("Sua gengiva sangra?",pv("gengivaSangra"))+
+  pqa("Tem sentido gosto ruim na boca ou boca seca?",pv("gostoRuim"))+
+  pqa("Quantas vezes escova os dentes por dia?",f.escovaVezes?f.escovaVezes+" vezes/dia":"—")+
+  pqa("Usa fio dental?",pv("fioDental"))+
+  pqa("Sente dores ou estalos no maxilar ou no ouvido?",pv("dorEstalos"))+
+  pqa("Range os dentes de dia ou de noite?",pv("rangeDentes"))+
+  pqa("Já teve alguma ferida ou bolha na face ou nos lábios?",pv("feridaBolha"))+
+  pqa("Fuma?",pv("fuma"),f.fumaQuantidade?"Quantidade: "+f.fumaQuantidade:"")+
+  "<div class='decl'>Declaro para fins de direito que as informações acima prestadas são verdadeiras.\n"+
+  esc(pv("cidadeAssinatura"))+", "+esc(pvDate("dataAssinatura"))+"</div>"+
+  sigPrint("sigPaciente",(f.assinaturaNome||f.nome||"")+" — Assinatura do paciente ou responsável legal")+
+
+  "<h2>História — Questionário</h2>"+
+  pqa("1. Como você classifica sua saúde geral?",pv("saudeGeral"))+
+  pqa("2. Você diria que sua saúde oral em geral é:",pv("saudeOral"))+
+  pqa("3. Se mulher, está grávida?",pv("gravida"),f.gravidaSemanas?"Semanas: "+f.gravidaSemanas:"")+
+  pqa("4. Você está ou esteve em tratamento médico recentemente?",pv("tratMedicoRecente"),f.tratMedicoRecenteQuais?"Quais: "+f.tratMedicoRecenteQuais:"")+
+  pqa("5. Tem ou teve:",pm("temOuTeve"))+
+  pqa("Alguém da família apresentou algum dos problemas acima ou outros?",pv("familiaProblemas"),f.familiaProblemasQuais?"Quais/grau de parentesco: "+f.familiaProblemasQuais:"")+
+  pqa("6. Atualmente está em tratamento médico?",pv("tratMedicoAtual"),f.tratMedicoAtualQuais?"Para quais: "+f.tratMedicoAtualQuais:"")+
+  pqa("Medicamentos (finalidade/nome/dose/posologia):",pv("medicamentosDetalhe"))+
+  pqa("7. Faz uso de chás / fitoterapia / suplementos?",pv("fitoterapia"),f.fitoterapiaQuais?"Quais/finalidade: "+f.fitoterapiaQuais:"")+
+  "<h3>8. História médica</h3>"+
+  ptable(histMed.map(function(h){ return [h[0],pv(h[1])]; }))+
+  pqa("9. Dor na face, maxilares, têmporas, frente do ouvido ou ouvido no mês passado?",pv("dorFaceMes"))+
+  pqa("10.a Travamento na articulação (ATM) sem conseguir abrir totalmente a boca?",pv("travamentoAtm"),
+    (f.travamentoTipo?"Travamento com a boca: "+f.travamentoTipo+". ":"")+
+    (f.travamentoLimitacao?"Limitação severa para mastigar: "+f.travamentoLimitacao:""))+
+  pqa("11. Ouve estalos quando mastiga, abre ou fecha a boca?",pv("estalosMastigar"),
+    f.barulhoOsso?"Barulho de osso contra osso: "+f.barulhoOsso:"")+
+  pqa("12. Range ou aperta os dentes quando está dormindo?",pv("rangeDormindo"))+
+  pqa("13. Durante o dia, range ou aperta os dentes?",pv("rangeDia"))+
+  pqa("14. Boca/mandíbula cansada ou dolorida ao acordar de manhã?",pv("mandibulaCansada"))+
+  pqa("15. Ouve apitos ou zumbidos nos ouvidos?",pv("zumbidos"),
+    f.zumbidosOtorrino?"Avaliado por otorrinolaringologista: "+f.zumbidosOtorrino:"")+
+  pqa("16. Quando os dentes se encostam/encaixam, é desconfortável ou diferente?",pv("encaixeDesconfortavel"))+
+  pqa("17. Artrite reumatoide, lúpus ou doença que afeta muitas articulações?",pv("doencaArticulacoes"),
+    f.doencaArticulacoesFamilia?"Alguém da família teve: "+f.doencaArticulacoesFamilia:"")+
+  pqa("18. Outra articulação dolorida ou que incha (sem ser a ATM)?",pv("outraArticulacao"),
+    f.outraArticulacaoVezes?"Várias vezes nos últimos 12 meses: "+f.outraArticulacaoVezes:"")+
+  pqa("19. Pancada ou trauma recente na face, mandíbula ou queixo?",pv("traumaFace"))+
+  pqa("20. A dor na face já existia antes da pancada ou trauma?",pv("dorAntesTrauma"))+
+  pqa("21. Cefaleia ou enxaqueca nos últimos 6 meses?",pv("cefaleia6meses"),
+    f.cefaleiaNeuro?"Avaliado por neurologista: "+f.cefaleiaNeuro:"")+
+  pqa("22. Hábitos:",pm("habitos"))+
+  pqa("23. Respiração:",pv("respiracao"))+
+  pqa("24. Postura ao dormir:",pv("posturaDormir"))+
+  pqa("25. Sono:",pm("sono"))+
+  ptable([["Dorme em média (horas/noite)",pv("sonoHoras")],
+    ["Dorme às / acorda às",(f.sonoDormeAs||"—")+" / "+(f.sonoAcordaAs||"—")],
+    ["Aos fins de semana / folgas",pv("sonoFimSemana")],
+    ["Medicação para dormir",pv("sonoMedicacao")+(f.sonoMedicacaoQual?" — "+f.sonoMedicacaoQual:"")],
+    ["Placa de mordida",pv("placaMordida")],
+    ["Aparelho para ronco / CPAP",pv("aparelhoRonco")],
+    ["Outras anotações",pv("sonoOutras")]])+
+  pqa("26. Comportamental (últimas 4 semanas):",pm("comportamental"))+
+  ptable([["Prejudicam o bem-estar e o dia a dia?",pv("comportPrejudica")],
+    ["Mudança de vida recente",pv("comportMudanca")],
+    ["Causa do problema (na opinião do paciente)",pv("comportCausa")],
+    ["Procurou ajuda profissional?",pv("comportAjuda")],
+    ["27. Comportamento durante a consulta",pv("comportConsulta")],
+    ["28. Atividade física",pv("atividadeFisica")],
+    ["29. Lazer",pv("lazer")],
+    ["Comorbidades",pv("comorbidades")],
+    ["Exames complementares",pv("examesComplementares")],
+    ["Conduta",pv("conduta")]])+
+
+  "<h2>Exame físico</h2><h3>Avaliação física</h3>"+
+  ptable([["Estado Geral",pv("estadoGeral")],
+    ["Peso Referido",f.peso?f.peso+" kg":"—"],["Altura",f.altura?f.altura+" m":"—"],
+    ["Freq. Cardíaca",f.freqCardiaca?f.freqCardiaca+" bpm":"—"],
+    ["PA (em repouso)",f.pa?f.pa+" mmHg":"—"]])+
+  "<h3>Condições pré-tratamento — "+esc(pvDate("odontPreData"))+"</h3>"+
+  odontPrint(data.odontPre)+pqa("Observações:",pv("odontPreObs"))+
+  "<h3>Condições pós-tratamento — "+esc(pvDate("odontPosData"))+"</h3>"+
+  odontPrint(data.odontPos)+pqa("Observações:",pv("odontPosObs"))+
+
+  "<h2>Plano de tratamento — Consentimento esclarecido</h2>"+
+  ptable([["Paciente",f.pacientePlano||pv("nome")],["Cirurgião-Dentista",pv("dentistaPlano")],
+    ["Opção de tratamento",pv("opcaoTratamento")]])+
+  [1,2,3].map(function(n){
+    return "<h3>Opção 0"+n+"</h3>"+ptable([
+      ["Propósitos",pv("op"+n+"Propositos")],["Riscos",pv("op"+n+"Riscos")],
+      ["Custos",pv("op"+n+"Custos")]]);
+  }).join("")+
+  "<div class='decl'>"+esc(consent)+"</div>"+
+  pqa("Opção aceita e autorizada:",pv("opcaoAceita"))+
+  pqa("Local e data:",pv("localPlano")+", "+pvDate("dataPlano"))+
+  sigPrint("sigPlanoPaciente",(f.assinaturaPlanoNome||f.nome||"")+" — Assinatura do Paciente ou Responsável legal")+
+  "<div style='height:18px'></div>"+
+  sigPrint("sigDentista",(f.assinaturaDentistaNome||"Lilian Reis — CROSP nº 182647 SP")+" — Cirurgião(ã)-Dentista")+
+
+  "<h2>Ficha clínica</h2>"+
+  "<table><tr><th style='width:15%'>Data</th><th>Evolução e intercorrências do tratamento, inclusive observações</th>"+
+  "<th style='width:20%'>Paciente / Responsável</th><th style='width:12%'>CD</th></tr>"+
+  fichaRows.map(function(r){
+    return "<tr><td>"+esc(fmtDate(r.data)||"—")+"</td><td>"+esc(r.evolucao||"—")+"</td><td>"+
+      esc(r.paciente||"—")+"</td><td>"+esc(r.cd||"—")+"</td></tr>";
+  }).join("")+"</table>"+
+  "<p class='foot'>Prontuário de "+esc(pv("nome"))+" · Gerado em "+esc(fmtDateTime(Date.now()))+
+  " · Lilian Reis — CROSP nº 182647 SP</p>";
+}
+$("#btnPdf").addEventListener("click",function(){
+  if(!requireName()) return;
+  persist(false);
+  $("#printDoc").innerHTML=buildPrintDoc();
+  $("#printOverlay").classList.add("open");
+  $("#printOverlay").scrollTop=0;
+});
+$("#btnClosePrint").addEventListener("click",function(){
+  $("#printOverlay").classList.remove("open");
+});
+$("#btnDoPrint").addEventListener("click",function(){ window.print(); });
+
+/* ---------------- Início ---------------- */
+loadStore();
+buildUI();
+initSigs();
+syncUI();
+renderList();
+updateSavedCount();
+showSection(0,false);
+if((data.fields.nome||"").trim())
+  setStatus("Anamnese de "+data.fields.nome+" carregada deste aparelho · salva em "+fmtDateTime(data.updatedAt));
+else
+  setStatus("Nova anamnese — preencha o nome do paciente para salvar automaticamente neste aparelho.");
+</script>
+<script>
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', function () {
+    navigator.serviceWorker.register('sw.js').catch(function () {});
+  });
+}
+</script>
+</body>
+</html>

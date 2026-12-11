@@ -1,0 +1,14 @@
+{
+  "name": "Anamnese Online — Lilian Reis",
+  "short_name": "Anamnese",
+  "description": "Prontuário odontológico e anamnese online. Os dados ficam salvos neste aparelho.",
+  "lang": "pt-BR",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#eef4f2",
+  "theme_color": "#0b5e57",
+  "icons": [
+    { "src": "icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }
+  ]
+}
