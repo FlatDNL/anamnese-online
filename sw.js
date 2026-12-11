@@ -1,4 +1,4 @@
-const CACHE = 'anamnese-online-v3';
+const CACHE = 'anamnese-online-v4';
 const ASSETS = ['./', './index.html', './manifest.webmanifest', './icon.svg'];
 
 self.addEventListener('install', (event) => {

@@ -5,11 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="color-scheme" content="light dark">
 <meta name="theme-color" content="#0b5e57">
-<link rel="icon" href="icon.svg" type="image/svg+xml">
-<link rel="manifest" href="manifest.webmanifest">
-<meta name="mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-title" content="Anamnese">
+<link rel="icon" href="data:,">
 <title>Anamnese Online — Lilian Reis</title>
 <style>
 :root{
@@ -132,8 +128,8 @@ body.all-sections .section{display:block;margin-top:22px}
 
 /* Odontograma */
 .odont{margin-top:6px}
-.teeth{display:grid;grid-template-columns:repeat(8,1fr);gap:6px;margin-bottom:6px}
-.tooth-btn{min-height:48px;border-radius:10px;border:1.5px solid var(--line);background:var(--card);
+.teeth{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:6px;margin-bottom:6px}
+.tooth-btn{min-width:0;min-height:48px;border-radius:10px;border:1.5px solid var(--line);background:var(--card);
   font-weight:700;font-size:.98rem;position:relative;padding:4px 0 10px}
 .tooth-btn small{display:block;font-weight:400;font-size:.68rem;color:var(--muted);min-height:.85em;
   overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding:0 2px}
@@ -141,6 +137,18 @@ body.all-sections .section{display:block;margin-top:22px}
 .tooth-btn.sel{border-color:var(--teal);background:var(--teal-soft);color:var(--teal-dark)}
 @media (prefers-color-scheme:dark){.tooth-btn.sel{color:#a7e8da}}
 .arch-label{font-size:.84rem;color:var(--muted);margin:10px 0 5px;font-weight:600;letter-spacing:.04em}
+.teeth.deciduous{grid-template-columns:repeat(10,minmax(0,1fr))}
+.teeth.deciduous .tooth-btn{font-size:.92rem;padding-left:0;padding-right:0}
+.teeth.deciduous .tooth-btn.mid{margin-left:10px}
+.quadrant-row{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin:10px 0 5px}
+.quadrant-row span{text-align:center;font-size:.84rem;font-weight:700;letter-spacing:.02em;
+  color:var(--teal-dark);background:var(--teal-soft);border:1px solid var(--line);
+  border-radius:8px;padding:6px 4px}
+@media (prefers-color-scheme:dark){.quadrant-row span{color:#7fd6c4}}
+@media (max-width:560px){.teeth.deciduous{gap:3px}
+  .teeth.deciduous .tooth-btn{font-size:.8rem;min-height:44px}
+  .teeth.deciduous .tooth-btn.mid{margin-left:6px}
+  .quadrant-row{gap:10px}.quadrant-row span{font-size:.74rem;padding:5px 2px}}
 .legend{font-size:.88rem;color:var(--muted);background:var(--teal-soft);border-radius:10px;padding:10px 13px;margin-top:12px}
 .tooth-editor{margin-top:13px;border:1.5px dashed var(--teal);border-radius:12px;padding:13px}
 .tooth-editor h4{margin:0 0 10px;font-size:.98rem}
@@ -236,6 +244,7 @@ body.sig-open{overflow:hidden}
 #printDoc .odont td{text-align:center;font-size:10.5px;padding:3px 2px}
 #printDoc .odont td b{font-size:11.5px}
 #printDoc .odont .abc{text-align:left;font-size:9.5px;color:#444;min-height:11px}
+#printDoc .odont th{text-align:center;background:#eef5f3;font-size:10.5px;padding:4px 2px}
 #printDoc .foot{margin-top:26px;font-size:10.5px;color:#666;text-align:center;border-top:1px solid #c9d6d2;padding-top:8px}
 @media (max-width:560px){#printDoc{padding:24px 16px}.card{padding:15px}.teeth{gap:4px}}
 @media print{
@@ -364,7 +373,7 @@ function blankRecord(){
   return { id:uid(), createdAt:Date.now(), updatedAt:Date.now(),
     fields:{ atendidoEm:todayISO(), cidadeAssinatura:"São Paulo",
              dentistaPlano:"Lilian Reis — CROSP nº 182647 SP" },
-    multi:{}, odontPre:{}, odontPos:{},
+    multi:{}, odontPre:{}, odontPos:{}, odontDecidua:{},
     ficha:[{data:todayISO(),evolucao:"",paciente:"",cd:""}],
     sig:{} };
 }
@@ -391,6 +400,7 @@ function normalize(r){
   var b = blankRecord();
   r.fields = Object.assign(b.fields, r.fields||{});
   r.multi = r.multi||{}; r.odontPre = r.odontPre||{}; r.odontPos = r.odontPos||{};
+  r.odontDecidua = r.odontDecidua||{};
   var cleanSig = {};
   Object.keys(r.sig||{}).forEach(function(k){ if(validSig(r.sig[k])) cleanSig[k]=r.sig[k]; });
   r.sig = cleanSig;
@@ -486,16 +496,25 @@ var SAUDE=["Excelente","Muito boa","Boa","Razoável","Precária"];
 /* ---------------- Seções ---------------- */
 var UPPER=[18,17,16,15,14,13,12,11,21,22,23,24,25,26,27,28];
 var LOWER=[48,47,46,45,44,43,42,41,31,32,33,34,35,36,37,38];
+var DECIDUA_SUP=[55,54,53,52,51,61,62,63,64,65];
+var DECIDUA_INF=[85,84,83,82,81,71,72,73,74,75];
 
-function odontHTML(which,title,dateId,obsId){
-  function teeth(list){ return '<div class="teeth">'+list.map(function(t){
-    return '<button type="button" class="tooth-btn" data-odont="'+which+'" data-tooth="'+t+'">'+t+'<small></small></button>';
+function odontHTML(which,title,dateId,obsId,decidua){
+  function teeth(list){ return '<div class="teeth'+(decidua?" deciduous":"")+'">'+list.map(function(t,i){
+    return '<button type="button" class="tooth-btn'+(decidua&&i===5?" mid":"")+
+      '" data-odont="'+which+'" data-tooth="'+t+'" aria-label="Dente '+t+'">'+t+'<small></small></button>';
   }).join("")+'</div>'; }
+  function quadrant(right,left){
+    return '<div class="quadrant-row"><span>'+esc(right)+'</span><span>'+esc(left)+'</span></div>';
+  }
+  var arches = decidua
+    ? quadrant("Superior Direito","Superior Esquerdo")+teeth(DECIDUA_SUP)+
+      quadrant("Inferior Direito","Inferior Esquerdo")+teeth(DECIDUA_INF)
+    : '<p class="arch-label">ARCADA SUPERIOR</p>'+teeth(UPPER)+
+      '<p class="arch-label">ARCADA INFERIOR</p>'+teeth(LOWER);
   return '<h3>'+esc(title)+'</h3>'+
     '<div class="grid c2">'+F(dateId,"Data",{type:"date"})+'</div>'+
-    '<div class="odont" id="odont-'+which+'">'+
-      '<p class="arch-label">ARCADA SUPERIOR</p>'+teeth(UPPER)+
-      '<p class="arch-label">ARCADA INFERIOR</p>'+teeth(LOWER)+
+    '<div class="odont" id="odont-'+which+'">'+arches+
       '<div class="tooth-editor"><h4 data-editor-title="'+which+'">Dente selecionado</h4>'+
         '<div class="grid c3">'+
           F("od_"+which+"_a","a) Faces restauradas ou exodontias")+
@@ -603,45 +622,26 @@ function sectionHTML(){
     "Mastigar gelo / bala dura","Morder caneta / outro objeto",
     "Língua entre dentes quando em repouso / concentrado","Apoiar mão em mento","Apoiar mão em face",
     "Uso contínuo de celular","Uso contínuo de computador","Outros"];
-  var comport=["Tranquilo","Calmo","Ativo","Alegre","Contente","Animado","Ansioso","Triste",
-    "Deprimido","Está sob estresse","Angustiado","Preocupado","Desanimado","Irritado","Cansado",
-    "Falta de energia","Solitário","Alteração no sono","Dificuldade para dormir",
-    "Vontade de ficar só dormindo","Fadiga","Dolorido","Fraqueza","Alteração de peso",
-    "Comendo demais","Perda de apetite","Falta de concentração","Alteração em memória",
-    "Perda de interesse em atividades que antes eram prazerosas","Pensamentos perturbadores",
-    "Sensação de peso no corpo ou parte dele"];
   var s3 =
   '<div class="card"><h2>História — Questionário</h2>'+
   '<p class="lead">Responda tocando nas opções. Nas listas, pode assinalar mais de uma.</p>'+
   QN("1.","saudeGeral","Como você classifica sua saúde geral?",SAUDE)+
   QN("2.","saudeOral","Você diria que sua saúde oral em geral é:",SAUDE)+
-  QM("5.","temOuTeve","Tem ou teve: (assinale todas que se aplicam)",doencas)+
+  QM("3.","temOuTeve","Tem ou teve: (assinale todas que se aplicam)",doencas)+
   Q("familiaProblemas","Alguém da sua família (avós, pais, irmãos, primos…) apresentou ou apresenta algum dos problemas acima ou outros?",SIM_NAO,
     detail("familiaProblemas","Sim",F("familiaProblemasQuais","Se sim, quais / grau de parentesco?",{type:"textarea",rows:2})))+
-  QN("6.","tratMedicoAtual","Atualmente está em tratamento médico?",SIM_NAO,
+  QN("4.","tratMedicoAtual","Atualmente está em tratamento médico?",SIM_NAO,
     detail("tratMedicoAtual","Sim",
       F("tratMedicoAtualQuais","Se sim, para quais?",{type:"textarea",rows:2})))+
-  QN("9.","dorFaceMes","Você já teve dor na face, nos maxilares, têmporas, na frente do ouvido, ou no ouvido, no mês passado?",SIM_NAO)+
-  QN("12.","rangeDormindo","Você já percebeu ou alguém falou que você range ou aperta os dentes quando está dormindo?",SIM_NAO)+
-  QN("13.","rangeDia","Durante o dia, você range ou aperta os dentes?",SIM_NAO)+
-  QN("17.","doencaArticulacoes","Você tem artrite reumatoide, lúpus ou qualquer outra doença que afeta muitas articulações do seu corpo?",SIM_NAO,
+  QN("5.","dorFaceMes","Você já teve dor na face, nos maxilares, têmporas, na frente do ouvido, ou no ouvido, no mês passado?",SIM_NAO)+
+  QN("6.","rangeDormindo","Você já percebeu ou alguém falou que você range ou aperta os dentes quando está dormindo?",SIM_NAO)+
+  QN("7.","rangeDia","Durante o dia, você range ou aperta os dentes?",SIM_NAO)+
+  QN("8.","doencaArticulacoes","Você tem artrite reumatoide, lúpus ou qualquer outra doença que afeta muitas articulações do seu corpo?",SIM_NAO,
     detail("doencaArticulacoes","Sim",Q("doencaArticulacoesFamilia","Sabe se mais alguém na sua família (avós, pais, irmãos etc.) teve?",SIM_NAO)))+
-  QN("21.","cefaleia6meses","Durante os últimos 6 meses você teve cefaleia ou enxaqueca?",SIM_NAO,
+  QN("9.","cefaleia6meses","Durante os últimos 6 meses você teve cefaleia ou enxaqueca?",SIM_NAO,
     detail("cefaleia6meses","Sim",Q("cefaleiaNeuro","Foi avaliado por médico neurologista?",SIM_NAO)))+
-  QM("22.","habitos","Hábitos: (assinale todos que se aplicam)",habitos)+
-  QN("23.","respiracao","Respiração:",["Nasal","Bucal","Mista","Apical","Diafragmática"])+
-  QM("26.","comportamental","Comportamental — nas últimas 4 semanas, como tem se sentido? (assinale todos que se aplicam)",comport)+
-  '<div class="grid" style="margin-top:8px">'+
-    F("comportPrejudica","Os itens assinalados acima prejudicam o seu bem-estar e o seu dia a dia?",{type:"textarea",rows:2})+
-    F("comportMudanca","Teve alguma mudança de vida recente? (por ex.: emprego, familiar, pessoal…)",{type:"textarea",rows:2})+
-    F("comportCausa","O que você acha que é a causa do seu problema?",{type:"textarea",rows:2})+
-    F("comportAjuda","Procurou ajuda profissional?",{type:"textarea",rows:2})+
-  '</div>'+
-  '<div class="grid" style="margin-top:14px">'+
-    F("comportConsulta","27. Comportamento durante a consulta:",{type:"textarea",rows:2})+
-    F("atividadeFisica","28. Atividade física — pratica alguma atividade física?",{type:"textarea",rows:2})+
-    F("lazer","29. Lazer — o que faz em seu tempo livre / de lazer?",{type:"textarea",rows:2})+
-  '</div>'+
+  QM("10.","habitos","Hábitos: (assinale todos que se aplicam)",habitos)+
+  QN("11.","respiracao","Respiração:",["Nasal","Bucal","Mista","Apical","Diafragmática"])+
   '<h3>Conclusão do questionário</h3><div class="grid">'+
     F("comorbidades","Comorbidades:",{type:"textarea",rows:3})+
     F("examesComplementares","Exames complementares:",{type:"textarea",rows:3})+
@@ -659,8 +659,9 @@ function sectionHTML(){
     F("pa","PA (mmHg, em repouso)",{ph:"120 x 80"})+
   '</div>'+
   '<h3>Condições dentárias</h3>'+
-  odontHTML("pre","Condições pré-tratamento","odontPreData","odontPreObs")+
-  odontHTML("pos","Condições pós-tratamento","odontPosData","odontPosObs")+
+  odontHTML("pre","Condições pré-tratamento — dentição permanente","odontPreData","odontPreObs")+
+  odontHTML("pos","Condições pós-tratamento — dentição permanente","odontPosData","odontPosObs")+
+  odontHTML("decidua","Dentição decídua (dentes de leite)","odontDeciduaData","odontDeciduaObs",true)+
   '</div>';
 
   function opcao(n){
@@ -715,7 +716,7 @@ function buildUI(){
 }
 
 /* ---------------- Sincronização da tela ---------------- */
-var selTooth = { pre:18, pos:18 };
+var selTooth = { pre:18, pos:18, decidua:55 };
 
 function syncUI(){
   $$("[data-field]").forEach(function(el){
@@ -738,7 +739,7 @@ function syncUI(){
     var vals = el.getAttribute("data-detail-values").split("|");
     el.hidden = vals.indexOf(data.fields[el.getAttribute("data-detail-for")]||"") < 0;
   });
-  renderOdont("pre"); renderOdont("pos");
+  renderOdont("pre"); renderOdont("pos"); renderOdont("decidua");
   renderFicha(); restoreSigs(); updateProgress();
 }
 function updateProgress(){
@@ -778,7 +779,12 @@ function showSection(i, scroll){
 }
 
 /* ---------------- Odontograma ---------------- */
-function odontObj(which){ return which==="pre" ? data.odontPre : data.odontPos; }
+function odontObj(which){
+  if(which==="pre") return data.odontPre;
+  if(which==="pos") return data.odontPos;
+  if(!data.odontDecidua) data.odontDecidua={};
+  return data.odontDecidua;
+}
 function renderOdont(which){
   var obj = odontObj(which), sel = selTooth[which];
   $$('[data-odont="'+which+'"]').forEach(function(btn){
@@ -1271,18 +1277,22 @@ function pqa(label,answer,detail){
   return "<p class='qa'><b>"+esc(label)+"</b> <span class='ans'>"+esc(answer)+"</span>"+
     (detail?" &nbsp;"+esc(detail):"")+"</p>";
 }
-function odontPrint(obj){
-  function arch(list){
+function odontPrint(obj,decidua){
+  function arch(list,right,left){
+    var quad=decidua ? "<tr><th colspan='5'>"+esc(right)+"</th><th colspan='5'>"+esc(left)+"</th></tr>" : "";
     var head="<tr>"+list.map(function(t){ return "<td><b>"+t+"</b></td>"; }).join("")+"</tr>";
     var rows=["a","b","c"].map(function(k){
       return "<tr>"+list.map(function(t){
         var d=obj[t]||{}; return "<td class='abc'>"+k+": "+esc(d[k]||"")+"</td>";
       }).join("")+"</tr>";
     }).join("");
-    return "<table class='odont'>"+head+rows+"</table>";
+    return "<table class='odont'>"+quad+head+rows+"</table>";
   }
-  return arch(UPPER)+arch(LOWER)+
-    "<p style='font-size:10.5px;color:#555'>a: faces restauradas ou exodontias · b: material utilizado ou cárie · c: canais tratados/radiografias ou outras observações.</p>";
+  var legend="<p style='font-size:10.5px;color:#555'>a: faces restauradas ou exodontias · b: material utilizado ou cárie · c: canais tratados/radiografias ou outras observações.</p>";
+  return decidua
+    ? arch(DECIDUA_SUP,"Superior Direito","Superior Esquerdo")+
+      arch(DECIDUA_INF,"Inferior Direito","Inferior Esquerdo")+legend
+    : arch(UPPER)+arch(LOWER)+legend;
 }
 function sigPrint(sigId,name,dateISO){
   var url=validSig(data.sig[sigId]) ? data.sig[sigId] : null;
@@ -1355,27 +1365,19 @@ function buildPrintDoc(){
   "<h2>História — Questionário</h2>"+
   pqa("1. Como você classifica sua saúde geral?",pv("saudeGeral"))+
   pqa("2. Você diria que sua saúde oral em geral é:",pv("saudeOral"))+
-  pqa("5. Tem ou teve:",pm("temOuTeve"))+
+  pqa("3. Tem ou teve:",pm("temOuTeve"))+
   pqa("Alguém da família apresentou algum dos problemas acima ou outros?",pv("familiaProblemas"),f.familiaProblemasQuais?"Quais/grau de parentesco: "+f.familiaProblemasQuais:"")+
-  pqa("6. Atualmente está em tratamento médico?",pv("tratMedicoAtual"),f.tratMedicoAtualQuais?"Para quais: "+f.tratMedicoAtualQuais:"")+
-  pqa("9. Dor na face, maxilares, têmporas, frente do ouvido ou ouvido no mês passado?",pv("dorFaceMes"))+
-  pqa("12. Range ou aperta os dentes quando está dormindo?",pv("rangeDormindo"))+
-  pqa("13. Durante o dia, range ou aperta os dentes?",pv("rangeDia"))+
-  pqa("17. Artrite reumatoide, lúpus ou doença que afeta muitas articulações?",pv("doencaArticulacoes"),
+  pqa("4. Atualmente está em tratamento médico?",pv("tratMedicoAtual"),f.tratMedicoAtualQuais?"Para quais: "+f.tratMedicoAtualQuais:"")+
+  pqa("5. Dor na face, maxilares, têmporas, frente do ouvido ou ouvido no mês passado?",pv("dorFaceMes"))+
+  pqa("6. Range ou aperta os dentes quando está dormindo?",pv("rangeDormindo"))+
+  pqa("7. Durante o dia, range ou aperta os dentes?",pv("rangeDia"))+
+  pqa("8. Artrite reumatoide, lúpus ou doença que afeta muitas articulações?",pv("doencaArticulacoes"),
     f.doencaArticulacoesFamilia?"Alguém da família teve: "+f.doencaArticulacoesFamilia:"")+
-  pqa("21. Cefaleia ou enxaqueca nos últimos 6 meses?",pv("cefaleia6meses"),
+  pqa("9. Cefaleia ou enxaqueca nos últimos 6 meses?",pv("cefaleia6meses"),
     f.cefaleiaNeuro?"Avaliado por neurologista: "+f.cefaleiaNeuro:"")+
-  pqa("22. Hábitos:",pm("habitos"))+
-  pqa("23. Respiração:",pv("respiracao"))+
-  pqa("26. Comportamental (últimas 4 semanas):",pm("comportamental"))+
-  ptable([["Prejudicam o bem-estar e o dia a dia?",pv("comportPrejudica")],
-    ["Mudança de vida recente",pv("comportMudanca")],
-    ["Causa do problema (na opinião do paciente)",pv("comportCausa")],
-    ["Procurou ajuda profissional?",pv("comportAjuda")],
-    ["27. Comportamento durante a consulta",pv("comportConsulta")],
-    ["28. Atividade física",pv("atividadeFisica")],
-    ["29. Lazer",pv("lazer")],
-    ["Comorbidades",pv("comorbidades")],
+  pqa("10. Hábitos:",pm("habitos"))+
+  pqa("11. Respiração:",pv("respiracao"))+
+  ptable([["Comorbidades",pv("comorbidades")],
     ["Exames complementares",pv("examesComplementares")],
     ["Conduta",pv("conduta")]])+
 
@@ -1384,10 +1386,12 @@ function buildPrintDoc(){
     ["Peso Referido",f.peso?f.peso+" kg":"—"],["Altura",f.altura?f.altura+" m":"—"],
     ["Freq. Cardíaca",f.freqCardiaca?f.freqCardiaca+" bpm":"—"],
     ["PA (em repouso)",f.pa?f.pa+" mmHg":"—"]])+
-  "<h3>Condições pré-tratamento — "+esc(pvDate("odontPreData"))+"</h3>"+
+  "<h3>Condições pré-tratamento — dentição permanente — "+esc(pvDate("odontPreData"))+"</h3>"+
   odontPrint(data.odontPre)+pqa("Observações:",pv("odontPreObs"))+
-  "<h3>Condições pós-tratamento — "+esc(pvDate("odontPosData"))+"</h3>"+
+  "<h3>Condições pós-tratamento — dentição permanente — "+esc(pvDate("odontPosData"))+"</h3>"+
   odontPrint(data.odontPos)+pqa("Observações:",pv("odontPosObs"))+
+  "<h3>Dentição decídua (dentes de leite) — "+esc(pvDate("odontDeciduaData"))+"</h3>"+
+  odontPrint(data.odontDecidua||{},true)+pqa("Observações:",pv("odontDeciduaObs"))+
 
   "<h2>Plano de tratamento — Consentimento esclarecido</h2>"+
   ptable([["Paciente",f.pacientePlano||pv("nome")],["Cirurgião-Dentista",pv("dentistaPlano")],
@@ -1445,13 +1449,6 @@ if((data.fields.nome||"").trim())
   setStatus("Anamnese de "+data.fields.nome+" carregada deste aparelho · salva em "+fmtDateTime(data.updatedAt));
 else
   setStatus("Nova anamnese — preencha o nome do paciente para salvar automaticamente neste aparelho.");
-</script>
-<script>
-if ('serviceWorker' in navigator) {
-  window.addEventListener('load', function () {
-    navigator.serviceWorker.register('sw.js').catch(function () {});
-  });
-}
 </script>
 </body>
 </html>
