@@ -148,8 +148,30 @@ body.all-sections .section{display:block;margin-top:22px}
 /* Assinatura */
 .sig-wrap{border:1.5px solid var(--line);border-radius:12px;background:#fff;overflow:hidden}
 .sig-wrap canvas{display:block;width:100%;height:170px;touch-action:none;cursor:crosshair}
+.sig-wrap.large canvas{height:230px}
 .sig-row{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;margin-top:8px}
 .sig-row .hint{font-size:.86rem;color:var(--muted)}
+.sig-actions{display:flex;flex-wrap:wrap;gap:8px}
+.sig-block{border:2px solid var(--teal);background:var(--teal-soft);border-radius:14px;padding:16px;margin-top:18px}
+.sig-block>h3{margin:0 0 4px;font-size:1.15rem;color:var(--teal-dark);border:none;padding:0}
+@media (prefers-color-scheme:dark){.sig-block>h3{color:#7fd6c4}}
+.sig-block .sig-instruction{margin:0 0 12px;font-size:.98rem}
+.sig-block .sig-note{margin:10px 0 0;font-size:.86rem;color:var(--muted)}
+.sig-status{font-weight:700;font-size:.9rem;color:var(--muted)}
+.sig-status.ok{color:var(--ok)}
+
+/* Assinatura em tela cheia */
+#sigModal{position:fixed;inset:0;z-index:100;background:var(--bg);display:none;flex-direction:column;
+  padding:14px 14px calc(14px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)))}
+#sigModal.open{display:flex}
+#sigModal .sig-modal-head{display:flex;flex-wrap:wrap;gap:6px 14px;align-items:baseline;justify-content:space-between;margin-bottom:10px}
+#sigModal h2{margin:0;font-size:1.3rem}
+#sigModal .sig-modal-hint{color:var(--muted);font-size:.95rem}
+#sigModalCanvas{flex:1;width:100%;min-height:0;background:#fff;border:2px dashed var(--teal);
+  border-radius:14px;touch-action:none;cursor:crosshair}
+#sigModal .sig-modal-actions{display:flex;flex-wrap:wrap;gap:9px;margin-top:12px}
+#sigModal .sig-modal-actions .btn{flex:1;justify-content:center;min-height:54px;border-radius:14px;font-size:1rem}
+body.sig-open{overflow:hidden}
 .declaration{background:var(--teal-soft);border-radius:12px;padding:14px;font-size:.97rem;margin:6px 0 14px}
 .consent-text{white-space:pre-line;font-size:.96rem;background:var(--teal-soft);border-radius:12px;padding:15px;margin:14px 0}
 
@@ -207,8 +229,10 @@ body.all-sections .section{display:block;margin-top:22px}
 #printDoc .qa b{font-weight:600}
 #printDoc .ans{border-bottom:1px dotted #8aa39d;padding:0 4px}
 #printDoc .decl{background:#eef5f3;border:1px solid #c9d6d2;border-radius:6px;padding:11px 13px;margin:12px 0;white-space:pre-line}
-#printDoc .sig-img{max-width:320px;max-height:110px;display:block;margin-top:6px}
-#printDoc .sig-line{margin-top:34px;border-top:1px solid #14201d;width:320px;max-width:80%;padding-top:5px;font-size:11.5px}
+#printDoc .sig-print{page-break-inside:avoid;margin-top:14px}
+#printDoc .sig-img{max-width:380px;max-height:130px;display:block;margin-top:6px;background:#fff}
+#printDoc .sig-line{margin-top:2px;border-top:1px solid #14201d;width:380px;max-width:85%;padding-top:5px;font-size:11.5px}
+#printDoc .sig-date{font-size:11px;color:#444}
 #printDoc .odont td{text-align:center;font-size:10.5px;padding:3px 2px}
 #printDoc .odont td b{font-size:11.5px}
 #printDoc .odont .abc{text-align:left;font-size:9.5px;color:#444;min-height:11px}
@@ -290,6 +314,19 @@ body.all-sections .section{display:block;margin-top:22px}
   </div>
 </div>
 
+<div id="sigModal" role="dialog" aria-modal="true" aria-label="Assinatura em tela cheia">
+  <div class="sig-modal-head">
+    <h2 id="sigModalTitle">Assinatura do paciente</h2>
+    <span class="sig-modal-hint">Assine com o dedo ou com a caneta do tablet, dentro do quadro branco.</span>
+  </div>
+  <canvas id="sigModalCanvas"></canvas>
+  <div class="sig-modal-actions">
+    <button type="button" class="btn" id="sigModalClear">Limpar</button>
+    <button type="button" class="btn" id="sigModalCancel">Cancelar</button>
+    <button type="button" class="btn primary" id="sigModalConfirm">Confirmar assinatura</button>
+  </div>
+</div>
+
 <div id="printOverlay" aria-label="Prévia do prontuário para PDF">
   <div class="print-bar">
     <span class="msg">Prévia do prontuário — confira e toque em Imprimir / Salvar PDF</span>
@@ -347,7 +384,8 @@ function loadStore(){
   else { data = blankRecord(); store.currentId = data.id; }
 }
 function validSig(url){
-  return typeof url==="string" && /^data:image\/png;base64,[A-Za-z0-9+/=]+$/.test(url);
+  /* JPEG atual e PNG de assinaturas salvas em versões anteriores */
+  return typeof url==="string" && /^data:image\/(png|jpeg);base64,[A-Za-z0-9+/=]+$/.test(url);
 }
 function normalize(r){
   var b = blankRecord();
@@ -431,11 +469,16 @@ function QM(num,id,label,options,detail){
 function detail(forId,values,inner){
   return '<div class="detail" data-detail-for="'+forId+'" data-detail-values="'+esc(values)+'" hidden>'+inner+'</div>';
 }
-function sigPad(id,label){
+function sigPad(id,label,opts){
+  opts=opts||{};
   return '<div class="field"><label>'+esc(label)+'</label>'+
-    '<div class="sig-wrap"><canvas data-sig="'+id+'" width="760" height="340"></canvas></div>'+
-    '<div class="sig-row"><span class="hint">Assine com o dedo, caneta ou mouse dentro do quadro.</span>'+
-    '<button type="button" class="btn small" data-clear-sig="'+id+'">Limpar assinatura</button></div></div>';
+    '<div class="sig-wrap'+(opts.large?" large":"")+'"><canvas data-sig="'+id+'" width="900" height="420"></canvas></div>'+
+    '<div class="sig-row"><span class="sig-status" data-sig-status="'+id+'">Ainda sem assinatura</span>'+
+    '<span class="sig-actions">'+
+    '<button type="button" class="btn small primary" data-open-sig="'+id+'" data-sig-title="'+esc(opts.title||label)+'">Assinar em tela cheia</button>'+
+    (opts.download?'<button type="button" class="btn small" data-download-sig="'+id+'">Baixar assinatura JPEG</button>':"")+
+    '<button type="button" class="btn small" data-clear-sig="'+id+'">Limpar</button>'+
+    '</span></div></div>';
 }
 var SIM_NAO=["Sim","Não"], SIM_NAO_NAOSEI=["Sim","Não","Não sei"];
 var SAUDE=["Excelente","Muito boa","Boa","Razoável","Precária"];
@@ -542,9 +585,14 @@ function sectionHTML(){
   '<div class="declaration">Declaro para fins de direito que as informações acima prestadas são verdadeiras.</div>'+
   '<div class="grid c2">'+
     F("cidadeAssinatura","Local")+F("dataAssinatura","Data",{type:"date"})+
-    F("assinaturaNome","Assinatura do paciente ou responsável legal — nome por extenso",{span:2})+
-  '</div><div style="margin-top:13px">'+sigPad("sigPaciente","Assinatura do paciente ou responsável legal")+'</div>'+
-  '</div>';
+    F("assinaturaNome","Nome por extenso de quem assina (paciente ou responsável legal)",{span:2})+
+  '</div>'+
+  '<div class="sig-block"><h3>Assinatura do paciente</h3>'+
+  '<p class="sig-instruction">Para finalizar a anamnese, <b>assine com o dedo ou com a caneta do tablet</b> no quadro abaixo — ou toque em <b>Assinar em tela cheia</b> para assinar com mais espaço.</p>'+
+  sigPad("sigPaciente","Assinatura do paciente ou responsável legal",
+    {large:true,download:true,title:"Assinatura do paciente"})+
+  '<p class="sig-note">A assinatura é salva como imagem JPEG junto desta anamnese, neste aparelho (vai junto no backup em JSON) e aparece na anamnese impressa em PDF. Ela não é enviada para nenhum servidor. Use “Baixar assinatura JPEG” para guardar o arquivo .jpg separadamente.</p>'+
+  '</div></div>';
 
   var doencas=["Amigdalite","Asma","Bronquite","Sinusite","Rinite alérgica","Cefaleia","Enxaqueca",
     "Diabetes","Pressão alta (HAS)","Coração","Derrame (AVC)","Gastrite","Refluxo","Depressão",
@@ -693,8 +741,8 @@ function sectionHTML(){
     F("assinaturaDentistaNome","Cirurgião(ã)-Dentista — nome por extenso")+
   '</div>'+
   '<div class="grid c2" style="margin-top:13px">'+
-    sigPad("sigPlanoPaciente","Assinatura do Paciente ou Responsável legal")+
-    sigPad("sigDentista","Assinatura do(a) Cirurgião(ã)-Dentista")+
+    sigPad("sigPlanoPaciente","Assinatura do Paciente ou Responsável legal",{title:"Assinatura do paciente — plano de tratamento"})+
+    sigPad("sigDentista","Assinatura do(a) Cirurgião(ã)-Dentista",{title:"Assinatura do(a) cirurgião(ã)-dentista"})+
   '</div></div>';
 
   var s6 =
@@ -817,39 +865,223 @@ function renderFicha(){
   }).join("");
 }
 
-/* ---------------- Assinaturas ---------------- */
+/* ---------------- Assinaturas ----------------
+   Desenho com Pointer Events (dedo, caneta com pressão ou mouse),
+   traço suavizado por curvas quadráticas. Ao confirmar, a assinatura
+   vira JPEG com fundo branco e fica em data.sig, dentro do JSON local
+   da anamnese — nada é enviado para servidor. */
+function canvasToJPEG(cv){
+  /* Recorta as margens vazias para a assinatura ficar grande e legível no PDF */
+  var x0=0,y0=0,w=cv.width,h=cv.height;
+  try{
+    var px=cv.getContext("2d").getImageData(0,0,cv.width,cv.height).data;
+    var minX=cv.width,minY=cv.height,maxX=-1,maxY=-1;
+    for(var y=0;y<cv.height;y++){
+      var row=y*cv.width*4;
+      for(var x=0;x<cv.width;x++){
+        var i=row+x*4;
+        if(px[i+3]>10 && (px[i]<200||px[i+1]<200||px[i+2]<200)){
+          if(x<minX)minX=x; if(x>maxX)maxX=x;
+          if(y<minY)minY=y; if(y>maxY)maxY=y;
+        }
+      }
+    }
+    if(maxX>=0){
+      var pad=28;
+      x0=Math.max(0,minX-pad); y0=Math.max(0,minY-pad);
+      w=Math.min(cv.width-x0,maxX-minX+1+pad*2);
+      h=Math.min(cv.height-y0,maxY-minY+1+pad*2);
+    }
+  }catch(err){ /* sem recorte: exporta o quadro inteiro */ }
+  var out=document.createElement("canvas");
+  out.width=w; out.height=h;
+  var ctx=out.getContext("2d");
+  ctx.fillStyle="#ffffff"; ctx.fillRect(0,0,w,h);
+  ctx.drawImage(cv,x0,y0,w,h,0,0,w,h);
+  return out.toDataURL("image/jpeg",0.92);
+}
+function drawSigImage(cv,url){
+  var ctx=cv.getContext("2d");
+  ctx.clearRect(0,0,cv.width,cv.height);
+  if(!validSig(url)) return;
+  var img=new Image();
+  img.onload=function(){
+    ctx.clearRect(0,0,cv.width,cv.height);
+    var scale=Math.min(cv.width/img.width,cv.height/img.height);
+    var w=img.width*scale, h=img.height*scale;
+    ctx.drawImage(img,(cv.width-w)/2,(cv.height-h)/2,w,h);
+  };
+  img.src=url;
+}
+function updateSigStatus(){
+  $$("[data-sig-status]").forEach(function(el){
+    var has=validSig(data.sig[el.getAttribute("data-sig-status")]);
+    el.textContent=has?"✓ Assinatura registrada":"Ainda sem assinatura";
+    el.classList.toggle("ok",has);
+  });
+}
 function restoreSigs(){
   $$("canvas[data-sig]").forEach(function(cv){
-    var ctx = cv.getContext("2d");
-    ctx.clearRect(0,0,cv.width,cv.height);
-    var url = data.sig[cv.getAttribute("data-sig")];
-    if(validSig(url)){ var img=new Image();
-      img.onload=function(){ ctx.drawImage(img,0,0,cv.width,cv.height); };
-      img.src=url; }
+    drawSigImage(cv,data.sig[cv.getAttribute("data-sig")],false);
   });
+  updateSigStatus();
+}
+/* Torna um canvas desenhável; devolve controle com hasInk/clear. */
+function makeDrawable(cv,baseWidth,onEnd){
+  var ctx=cv.getContext("2d"), drawing=false, last=null, lastMid=null;
+  var state={ hasInk:false };
+  ctx.lineCap="round"; ctx.lineJoin="round"; ctx.strokeStyle="#14201d";
+  function pos(e){ var r=cv.getBoundingClientRect();
+    return { x:(e.clientX-r.left)*cv.width/r.width, y:(e.clientY-r.top)*cv.height/r.height }; }
+  function widthFor(e){
+    var p=(typeof e.pressure==="number" && e.pressure>0) ? e.pressure : 0.5;
+    return Math.max(1.4, baseWidth*(0.55+p));
+  }
+  cv.addEventListener("pointerdown",function(e){
+    if(e.button!==undefined && e.button>0) return;
+    drawing=true; last=pos(e); lastMid=last;
+    try{ cv.setPointerCapture(e.pointerId); }catch(err){}
+    ctx.fillStyle="#14201d";
+    ctx.beginPath(); ctx.arc(last.x,last.y,widthFor(e)/2,0,Math.PI*2); ctx.fill();
+    state.hasInk=true;
+    e.preventDefault();
+  });
+  cv.addEventListener("pointermove",function(e){
+    if(!drawing) return;
+    var events=(e.getCoalescedEvents ? e.getCoalescedEvents() : null) || [e];
+    events.forEach(function(ev){
+      var p=pos(ev), mid={x:(last.x+p.x)/2,y:(last.y+p.y)/2};
+      ctx.lineWidth=widthFor(ev);
+      ctx.beginPath(); ctx.moveTo(lastMid.x,lastMid.y);
+      ctx.quadraticCurveTo(last.x,last.y,mid.x,mid.y); ctx.stroke();
+      last=p; lastMid=mid;
+    });
+    e.preventDefault();
+  });
+  function end(e){
+    if(!drawing) return; drawing=false;
+    if(e) e.preventDefault();
+    if(onEnd) onEnd();
+  }
+  cv.addEventListener("pointerup",end);
+  cv.addEventListener("pointercancel",end);
+  cv.addEventListener("touchmove",function(e){ e.preventDefault(); },{passive:false});
+  state.clear=function(){ ctx.clearRect(0,0,cv.width,cv.height); state.hasInk=false; };
+  return state;
 }
 function initSigs(){
   $$("canvas[data-sig]").forEach(function(cv){
-    var ctx=cv.getContext("2d"), drawing=false, last=null;
-    ctx.lineWidth=3.5; ctx.lineCap="round"; ctx.lineJoin="round"; ctx.strokeStyle="#14201d";
-    function pos(e){ var r=cv.getBoundingClientRect();
-      return { x:(e.clientX-r.left)*cv.width/r.width, y:(e.clientY-r.top)*cv.height/r.height }; }
-    cv.addEventListener("pointerdown",function(e){
-      drawing=true; last=pos(e); cv.setPointerCapture(e.pointerId); e.preventDefault();
+    makeDrawable(cv,4.2,function(){
+      data.sig[cv.getAttribute("data-sig")]=canvasToJPEG(cv);
+      updateSigStatus(); autosave();
     });
-    cv.addEventListener("pointermove",function(e){
-      if(!drawing) return; var p=pos(e);
-      ctx.beginPath(); ctx.moveTo(last.x,last.y); ctx.lineTo(p.x,p.y); ctx.stroke();
-      last=p; e.preventDefault();
-    });
-    function end(){
-      if(!drawing) return; drawing=false;
-      data.sig[cv.getAttribute("data-sig")] = cv.toDataURL("image/png");
-      autosave();
-    }
-    cv.addEventListener("pointerup",end);
-    cv.addEventListener("pointercancel",end);
   });
+}
+
+/* ----- Assinatura em tela cheia ----- */
+var sigModalState=null, sigModalId=null, sigModalEnteredFs=false;
+function sizeSigModalCanvas(preserve){
+  var cv=$("#sigModalCanvas"), r=cv.getBoundingClientRect();
+  var dpr=Math.min(window.devicePixelRatio||1,2);
+  var w=Math.max(320,Math.round(r.width*dpr)), h=Math.max(220,Math.round(r.height*dpr));
+  if(cv.width===w && cv.height===h) return;
+  var snapshot=null;
+  if(preserve && sigModalState && sigModalState.hasInk){
+    snapshot=document.createElement("canvas");
+    snapshot.width=cv.width; snapshot.height=cv.height;
+    snapshot.getContext("2d").drawImage(cv,0,0);
+  }
+  cv.width=w; cv.height=h;
+  if(snapshot) cv.getContext("2d").drawImage(snapshot,0,0,w,h);
+}
+function openSigModal(id,title){
+  sigModalId=id;
+  $("#sigModalTitle").textContent=title||"Assinatura";
+  var modal=$("#sigModal");
+  modal.classList.add("open");
+  document.body.classList.add("sig-open");
+  var cv=$("#sigModalCanvas");
+  if(!sigModalState){
+    sigModalState=makeDrawable(cv,5.2,null);
+    var resizeTimer=null;
+    window.addEventListener("resize",function(){
+      if(!modal.classList.contains("open")) return;
+      clearTimeout(resizeTimer);
+      resizeTimer=setTimeout(function(){ sizeSigModalCanvas(true); },120);
+    });
+  }
+  requestAnimationFrame(function(){
+    sizeSigModalCanvas(false);
+    sigModalState.clear();
+    sigModalState.hasInk=validSig(data.sig[id]);
+    drawSigImage(cv,data.sig[id],true);
+  });
+  /* Tela cheia e paisagem quando o aparelho/navegador permitir */
+  sigModalEnteredFs=false;
+  try{
+    if(modal.requestFullscreen){
+      var p=modal.requestFullscreen();
+      if(p && p.then) p.then(function(){
+        sigModalEnteredFs=true;
+        if(screen.orientation && screen.orientation.lock)
+          screen.orientation.lock("landscape").catch(function(){});
+      }).catch(function(){});
+    }
+  }catch(err){}
+}
+function closeSigModal(){
+  $("#sigModal").classList.remove("open");
+  document.body.classList.remove("sig-open");
+  sigModalId=null;
+  try{
+    if(screen.orientation && screen.orientation.unlock) screen.orientation.unlock();
+    if(sigModalEnteredFs && document.fullscreenElement) document.exitFullscreen();
+  }catch(err){}
+  sigModalEnteredFs=false;
+}
+$("#sigModalClear").addEventListener("click",function(){
+  if(sigModalState) sigModalState.clear();
+});
+$("#sigModalCancel").addEventListener("click",closeSigModal);
+$("#sigModalConfirm").addEventListener("click",function(){
+  if(!sigModalId) return;
+  var id=sigModalId, has=!!(sigModalState && sigModalState.hasInk);
+  if(has) data.sig[id]=canvasToJPEG($("#sigModalCanvas"));
+  else delete data.sig[id];
+  closeSigModal();
+  restoreSigs(); autosave();
+  toast(has ? "Assinatura salva como JPEG neste aparelho ✓" : "Assinatura removida");
+});
+document.addEventListener("keydown",function(e){
+  if(e.key==="Escape" && $("#sigModal").classList.contains("open")) closeSigModal();
+});
+
+/* ----- Baixar assinatura em JPEG ----- */
+function sigFileName(){
+  var nome=(data.fields.nome||"paciente").normalize("NFD")
+    .replace(/[̀-ͯ]/g,"").toLowerCase()
+    .replace(/[^a-z0-9]+/g,"-").replace(/^-+|-+$/g,"") || "paciente";
+  return "assinatura-"+nome+"-"+(data.fields.dataAssinatura||todayISO())+".jpg";
+}
+function downloadSigJPEG(id){
+  var url=data.sig[id];
+  if(!validSig(url)){ toast("Ainda não há assinatura — assine primeiro para baixar o JPEG"); return; }
+  function save(jpegUrl){
+    var a=document.createElement("a");
+    a.href=jpegUrl; a.download=sigFileName();
+    document.body.appendChild(a); a.click(); a.remove();
+    toast("Assinatura JPEG baixada ✓");
+  }
+  if(url.indexOf("data:image/jpeg")===0){ save(url); return; }
+  /* Assinatura antiga em PNG: converte para JPEG com fundo branco */
+  var img=new Image();
+  img.onload=function(){
+    var cv=document.createElement("canvas");
+    cv.width=img.width; cv.height=img.height;
+    cv.getContext("2d").drawImage(img,0,0);
+    save(canvasToJPEG(cv));
+  };
+  img.src=url;
 }
 
 /* ---------------- Máscaras leves ---------------- */
@@ -913,6 +1145,12 @@ document.addEventListener("click",function(e){
     renderOdont(which);
     var first=$('[data-field="od_'+which+'_a"]'); if(first) first.focus();
     return;
+  }
+  if(el.hasAttribute("data-open-sig")){
+    openSigModal(el.getAttribute("data-open-sig"),el.getAttribute("data-sig-title")); return;
+  }
+  if(el.hasAttribute("data-download-sig")){
+    downloadSigJPEG(el.getAttribute("data-download-sig")); return;
   }
   if(el.hasAttribute("data-clear-sig")){
     delete data.sig[el.getAttribute("data-clear-sig")];
@@ -1099,10 +1337,12 @@ function odontPrint(obj){
   return arch(UPPER)+arch(LOWER)+
     "<p style='font-size:10.5px;color:#555'>a: faces restauradas ou exodontias · b: material utilizado ou cárie · c: canais tratados/radiografias ou outras observações.</p>";
 }
-function sigPrint(sigId,name){
+function sigPrint(sigId,name,dateISO){
   var url=validSig(data.sig[sigId]) ? data.sig[sigId] : null;
-  return (url?"<img class='sig-img' alt='Assinatura' src='"+esc(url)+"'>":"<div style='height:44px'></div>")+
-    "<div class='sig-line'>"+esc(name||"Assinatura")+"</div>";
+  return "<div class='sig-print'>"+
+    (url?"<img class='sig-img' alt='Assinatura' src='"+esc(url)+"'>":"<div style='height:52px'></div>")+
+    "<div class='sig-line'>"+esc(name||"Assinatura")+"</div>"+
+    (dateISO?"<div class='sig-date'>Data: "+esc(fmtDate(dateISO))+"</div>":"")+"</div>";
 }
 function buildPrintDoc(){
   var f=data.fields;
@@ -1171,7 +1411,8 @@ function buildPrintDoc(){
   pqa("Fuma?",pv("fuma"),f.fumaQuantidade?"Quantidade: "+f.fumaQuantidade:"")+
   "<div class='decl'>Declaro para fins de direito que as informações acima prestadas são verdadeiras.\n"+
   esc(pv("cidadeAssinatura"))+", "+esc(pvDate("dataAssinatura"))+"</div>"+
-  sigPrint("sigPaciente",(f.assinaturaNome||f.nome||"")+" — Assinatura do paciente ou responsável legal")+
+  sigPrint("sigPaciente",(f.assinaturaNome||f.nome||"")+" — Assinatura do paciente ou responsável legal",
+    f.dataAssinatura||f.atendidoEm)+
 
   "<h2>História — Questionário</h2>"+
   pqa("1. Como você classifica sua saúde geral?",pv("saudeGeral"))+
@@ -1249,9 +1490,9 @@ function buildPrintDoc(){
   "<div class='decl'>"+esc(consent)+"</div>"+
   pqa("Opção aceita e autorizada:",pv("opcaoAceita"))+
   pqa("Local e data:",pv("localPlano")+", "+pvDate("dataPlano"))+
-  sigPrint("sigPlanoPaciente",(f.assinaturaPlanoNome||f.nome||"")+" — Assinatura do Paciente ou Responsável legal")+
+  sigPrint("sigPlanoPaciente",(f.assinaturaPlanoNome||f.nome||"")+" — Assinatura do Paciente ou Responsável legal",f.dataPlano)+
   "<div style='height:18px'></div>"+
-  sigPrint("sigDentista",(f.assinaturaDentistaNome||"Lilian Reis — CROSP nº 182647 SP")+" — Cirurgião(ã)-Dentista")+
+  sigPrint("sigDentista",(f.assinaturaDentistaNome||"Lilian Reis — CROSP nº 182647 SP")+" — Cirurgião(ã)-Dentista",f.dataPlano)+
 
   "<h2>Ficha clínica</h2>"+
   "<table><tr><th style='width:15%'>Data</th><th>Evolução e intercorrências do tratamento, inclusive observações</th>"+
@@ -1263,12 +1504,19 @@ function buildPrintDoc(){
   "<p class='foot'>Prontuário de "+esc(pv("nome"))+" · Gerado em "+esc(fmtDateTime(Date.now()))+
   " · Lilian Reis — CROSP nº 182647 SP</p>";
 }
-$("#btnPdf").addEventListener("click",function(){
-  if(!requireName()) return;
+function openPrintPreview(){
   persist(false);
   $("#printDoc").innerHTML=buildPrintDoc();
   $("#printOverlay").classList.add("open");
   $("#printOverlay").scrollTop=0;
+}
+$("#btnPdf").addEventListener("click",function(){
+  if(!requireName()) return;
+  if(!validSig(data.sig.sigPaciente)){
+    askConfirm("Ainda não há assinatura do paciente. Gerar o PDF mesmo assim?",openPrintPreview);
+    return;
+  }
+  openPrintPreview();
 });
 $("#btnClosePrint").addEventListener("click",function(){
   $("#printOverlay").classList.remove("open");
